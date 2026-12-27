@@ -1,7 +1,13 @@
 import { expect, PHONE, test } from './fixtures.js';
 
+// Before the scripts start, a choice does nothing.
+async function open(page, path) {
+  await page.goto(path);
+  await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
+}
+
 test('the list ranks the regions, and a search finds one', async ({ page }) => {
-  await page.goto('/');
+  await open(page, '/');
 
   const rows = page.locator('.region-list > li');
 
@@ -11,11 +17,13 @@ test('the list ranks the regions, and a search finds one', async ({ page }) => {
   await rows.filter({ hasText: 'Kota Bandung' }).getByRole('button').click();
   await expect(page).toHaveURL(/daerah=32\.73/);
   await page.getByRole('link', { name: 'Rincian Kota Bandung' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anggaran Kota Bandung');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('APBD Kota Bandung');
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('APBD of Kota Bandung');
 });
 
 test('another year loads its own numbers, and hides what it does not have', async ({ page }) => {
-  await page.goto('/?lihat=person');
+  await open(page, '/?lihat=person');
   await expect(page.getByRole('button', { name: 'Per penduduk' })).toHaveAttribute('aria-pressed', 'true');
 
   await page.getByLabel('Tahun').selectOption('2015');
@@ -25,7 +33,7 @@ test('another year loads its own numbers, and hides what it does not have', asyn
 });
 
 test('a link opens the same view', async ({ page }) => {
-  await page.goto('/en/?tahun=2019&tingkat=provinsi&lihat=own&daerah=32');
+  await open(page, '/en/?tahun=2019&tingkat=provinsi&lihat=own&daerah=32');
 
   await expect(page.locator('.region-list > li')).toHaveCount(38);
   await expect(page.locator('.map-legend')).toContainText('Own income, share of income, 2019');
@@ -34,7 +42,7 @@ test('a link opens the same view', async ({ page }) => {
 
 test('a year that does not load can be tried again', async ({ page }) => {
   await page.route('**/api/years/2019.json', (route) => route.fulfill({ status: 500 }));
-  await page.goto('/?tahun=2019');
+  await open(page, '/?tahun=2019');
   await expect(page.getByRole('alert')).toContainText('Data tidak dapat dimuat.');
 
   await page.unroute('**/api/years/2019.json');
@@ -45,7 +53,7 @@ test('a year that does not load can be tried again', async ({ page }) => {
 
 test('a year that fails never shows the numbers of another year', async ({ page }) => {
   await page.route('**/api/years/2019.json', (route) => route.fulfill({ status: 500 }));
-  await page.goto('/');
+  await open(page, '/');
   await expect(page.locator('.region-list > li')).toHaveCount(508);
 
   await page.getByLabel('Tahun').selectOption('2019');
@@ -74,7 +82,7 @@ test('a slow year that fails late does not touch the year after it', async ({ pa
     await held;
     await route.fulfill({ status: 500 });
   });
-  await page.goto('/');
+  await open(page, '/');
   await page.getByLabel('Tahun').selectOption('2019');
   await expect(page.locator('.region-list')).toHaveAttribute('aria-busy', 'true');
   await page.getByLabel('Tahun').selectOption('2015');
@@ -90,7 +98,7 @@ test('a slow year that fails late does not touch the year after it', async ({ pa
 });
 
 test('the lowest first stays in the link and in the other language', async ({ page }) => {
-  await page.goto('/?lihat=own');
+  await open(page, '/?lihat=own');
 
   const first = page.locator('.region-list > li').first();
   const highest = await first.locator('span').nth(1).textContent();
@@ -110,7 +118,7 @@ test('a choice can go away while the search finds nothing', async ({ page }) => 
   const errors = [];
 
   page.on('pageerror', (error) => errors.push(error.message));
-  await page.goto('/?daerah=32.04');
+  await open(page, '/?daerah=32.04');
   await page.getByRole('searchbox').fill('xyz');
   await expect(page.getByRole('status')).toBeVisible();
   await page.getByRole('button', { name: 'Provinsi', exact: true }).click();
@@ -119,7 +127,7 @@ test('a choice can go away while the search finds nothing', async ({ page }) => 
 });
 
 test('a link to an old year scrolls to its region', async ({ page }) => {
-  await page.goto('/?tahun=2015&daerah=32.04');
+  await open(page, '/?tahun=2015&daerah=32.04');
   await expect(page.locator('.map-legend')).toContainText('2015');
   await expect(page.locator('.is-selected')).toBeInViewport();
 });

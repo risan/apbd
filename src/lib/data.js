@@ -64,11 +64,11 @@ const summaries = new Map(
 // as the one of Ogan Komering Ulu in 2015, with 0.09%.
 const LOWEST_STAFF_SHARE = 0.01;
 
-// Null when the ministry has no budget, or an incomplete one.
+// Null when the ministry has no budget, or an incomplete one. So a summary always has all its shares.
 export function summaryOf(code, year) {
   const summary = summaries.get(year).get(code);
 
-  return summary?.staffShare > LOWEST_STAFF_SHARE ? summary : null;
+  return summary?.staffShare > LOWEST_STAFF_SHARE && summary.income > 0 ? summary : null;
 }
 
 // The newest year with final numbers of a region.

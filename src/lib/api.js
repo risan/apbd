@@ -51,7 +51,9 @@ const ORIGIN = 'https://apbd.risanb.com';
 const inEach = (textOf) => Object.fromEntries(LOCALES.map((locale) => [locale, textOf(locale)]));
 
 // What Wilayah ID shows on its page of this region. All sites that it opens have this form, with ready texts, so that it
-// needs to know nothing about budgets.
+// needs to know nothing about budgets. A region without final numbers has no file, and Wilayah ID then has only a link.
+export const doorRegions = regions.filter(({ code }) => summaryOf(code, newestYearOf(code)));
+
 export function doorJson(region) {
   const year = newestYearOf(region.code);
   const summary = summaryOf(region.code, year);

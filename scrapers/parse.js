@@ -6,6 +6,7 @@ const HEADER = ['Akun', 'Anggaran', 'Realisasi', 'Persentase'];
 const CELL = /<Data[^>]*>(.*?)<\/Data>/gs;
 const PAGE_ROW = '<tr class="text-left"';
 const NUMBER = /^-?\d+(\.\d+)?(E[+-]?\d+)?$/;
+const PERCENTAGE = /^-?\d+(,\d+)*(\.\d+)?$/;
 
 const countOf = (text, part) => text.split(part).length - 1;
 
@@ -52,10 +53,18 @@ export function readBudget([header, ...rows], year) {
   let previous = null;
 
   for (const row of rows) {
-    const [name, plan, actual] = row;
+    const [name, plan, actual, percentage] = row;
     const value = { plan: Number(plan), actual: Number(actual) };
 
-    if (row.length !== HEADER.length || !NUMBER.test(plan) || !NUMBER.test(actual)) {
+    const isRight =
+      row.length === HEADER.length &&
+      NUMBER.test(plan) &&
+      NUMBER.test(actual) &&
+      PERCENTAGE.test(percentage) &&
+      Number.isFinite(value.plan) &&
+      Number.isFinite(value.actual);
+
+    if (!isRight) {
       throw new Error(`Not a name and three numbers: ${row.join(' | ')}`);
     }
 

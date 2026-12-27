@@ -93,6 +93,8 @@ test('a file that is not whole is not a budget', () => {
   assert.throws(() => readBudget(file(row('Pendapatan Daerah', '', '1', '0'), SPENDING), 2025), /three numbers/);
   // Without its cell, the percentage would become the real income.
   assert.throws(() => readBudget(file(row('Pendapatan Daerah', '5', '0'), SPENDING), 2025), /three numbers/);
+  assert.throws(() => readBudget(file(row('Pendapatan Daerah', '5', '5', ''), SPENDING), 2025), /three numbers/);
+  assert.throws(() => readBudget(file(row('Pendapatan Daerah', '1E999', '5', '0'), SPENDING), 2025), /three numbers/);
   assert.throws(() => readBudget(file(INCOME), 2025), /missing, see spending/);
   assert.throws(() => readBudget(file(SPENDING), 2025), /missing, see income/);
   assert.throws(() => readBudget(file(INCOME, SPENDING, row('Pajak Daerah', '1', '1', '1')), 2025), /missing, see tax/);

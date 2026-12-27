@@ -10,10 +10,15 @@ const LAST_BROKEN_YEAR = 2022;
 
 const sleep = (time) => new Promise((resolve) => setTimeout(resolve, time));
 
-// A year without budgets has an empty list, `[]`.
+// The names of the regions by code. A year without budgets has an empty list, `[]`.
 export function isList(text) {
   try {
-    return typeof JSON.parse(text) === 'object';
+    const list = JSON.parse(text);
+    const names = Object.values(list);
+
+    return Array.isArray(list)
+      ? !names.length
+      : names.length > 0 && names.every((name) => name && typeof name === 'string');
   } catch {
     return false;
   }

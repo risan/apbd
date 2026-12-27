@@ -27,6 +27,7 @@ jobs:
         with:
           node-version-file: .node-version
 
+      - run: npm ci
       - run: node --test scrapers/*.test.js
       - name: Download and check this year and the one before
         run: |
@@ -34,7 +35,7 @@ jobs:
           node scrapers/download.js $((year - 1)) "$year"
           node scrapers/build.js $((year - 1)) "$year"
       # The push below does not start check.yml.
-      - run: node --test src/lib/data.test.js
+      - run: npm test
 
       - name: Commit data
         run: |

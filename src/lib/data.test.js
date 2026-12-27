@@ -2,9 +2,10 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { doorJson, yearJson } from './api.js';
+import { doorJson, doorRegions, yearJson } from './api.js';
 import { ranksOf } from './budget.js';
-import { budgetOf, isProvince, LAST_FULL_YEAR, lastFullYear, regions, summaryOf, years } from './data.js';
+import { budgetOf, isProvince, LAST_FULL_YEAR, lastFullYear, newestYearOf, regions, summaryOf, years } from './data.js';
+import { formatRupiah, formatShare } from './format.js';
 import { localizeHref } from './i18n.js';
 
 test('every region has its own address, in both languages', () => {
@@ -31,13 +32,13 @@ test('every region with a budget is on the map', () => {
   }
 });
 
-test('the years have no holes, and the last full one has every region', () => {
+test('the years have no holes, and 2025 has every region', () => {
   assert.deepEqual(
     years,
     years.map((_, index) => 2011 + index),
   );
   assert.deepEqual(
-    regions.filter(({ code }) => !budgetOf(code, LAST_FULL_YEAR)).map(({ name }) => name),
+    regions.filter(({ code }) => !summaryOf(code, 2025)).map(({ name }) => name),
     [],
   );
 });
@@ -56,18 +57,21 @@ test('the shares are possible', () => {
   }
 });
 
+// In a new year, only some regions have a budget.
 test('the JSON of a year has the numbers of the source', () => {
-  for (const [year, field] of [
-    [2016, 'actual'],
-    [years.at(-1), years.at(-1) > LAST_FULL_YEAR ? 'plan' : 'actual'],
-  ]) {
+  for (const year of [2016, LAST_FULL_YEAR, years.at(-1)]) {
     const json = yearJson(year);
-    const bandung = json.regions['32.04'];
-    const spending = budgetOf('32.04', year).get('spending')[field];
+    const field = year > LAST_FULL_YEAR ? 'plan' : 'actual';
 
     assert.equal(json.numbers, field);
-    assert.equal(bandung.spending, spending);
-    assert.equal(bandung.staff_share, budgetOf('32.04', year).get('staff')[field] / spending);
+
+    for (const { code, name } of regions.filter((region) => json.regions[region.code])) {
+      const lines = budgetOf(code, year);
+      const spending = lines.get('spending')[field];
+
+      assert.equal(json.regions[code].spending, spending, name);
+      assert.equal(json.regions[code].staff_share, lines.get('staff')[field] / spending, name);
+    }
   }
 });
 
@@ -105,16 +109,39 @@ test('a report with almost no staff pay is not complete', () => {
   assert.equal(yearJson(2015).regions['16.01'], null);
 });
 
-test('Wilayah ID gets ready texts in both languages, for every region', () => {
-  const door = doorJson(regions.find(({ code }) => code === '32.04'));
+// Wilayah ID refuses a file without one of these.
+test('Wilayah ID gets a whole file for every region, about its newest final year', () => {
+  assert.equal(doorRegions.length, regions.length);
 
-  assert.equal(door.url.en, 'https://apbd.risanb.com/en/daerah/kab-bandung/');
-  assert.equal(door.figures.length, 4);
-  assert.match(door.figures[0].value.id, /^Rp[\d,.]+ (triliun|miliar)$/);
-  assert.match(door.figures[0].value.en, /^Rp[\d,.]+ (trillion|billion)$/);
-  assert.match(door.figures[1].value.id, /^\d+%$/);
+  for (const region of doorRegions) {
+    const { code, url, note, figures } = doorJson(region);
+    const year = newestYearOf(region.code);
+    const { spending, staffShare, capitalShare, ownShare } = summaryOf(region.code, year);
 
-  for (const region of regions) {
-    assert.ok(!JSON.stringify(doorJson(region)).includes('–'), region.name);
+    assert.equal(code, region.code);
+    assert.deepEqual(url, {
+      id: `https://apbd.risanb.com/daerah/${region.slug}/`,
+      en: `https://apbd.risanb.com/en/daerah/${region.slug}/`,
+    });
+    assert.deepEqual(note, { id: `Realisasi ${year}`, en: `Actual numbers of ${year}` });
+    assert.deepEqual(
+      figures.map(({ label }) => label.id),
+      ['Belanja', 'Belanja pegawai', 'Belanja modal', 'Pendapatan sendiri'],
+    );
+    assert.deepEqual(
+      figures.map(({ label }) => label.en),
+      ['Spending', 'Staff pay', 'Investment', 'Own income'],
+    );
+
+    for (const locale of ['id', 'en']) {
+      assert.deepEqual(
+        figures.map(({ value }) => value[locale]),
+        [
+          formatRupiah(spending, locale),
+          ...[staffShare, capitalShare, ownShare].map((share) => formatShare(share, locale)),
+        ],
+        region.name,
+      );
+    }
   }
 });

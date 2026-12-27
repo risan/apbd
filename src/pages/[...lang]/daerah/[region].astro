@@ -3,7 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import Groups from '../../../components/Groups.astro';
 import { accountsOf } from '../../../lib/accounts.js';
 import { groupsOf, INCOME, medianOf, SPENDING } from '../../../lib/budget.js';
-import { budgetOf, fieldOf, isProvince, newestYearOf, peersOf, regions, summaryOf, years } from '../../../lib/data.js';
+import { budgetOf, fieldOf, isProvince, LAST_FULL_YEAR, newestYearOf, peersOf, regions, summaryOf, years } from '../../../lib/data.js';
 import { formatNumber, formatRupiah, formatShare } from '../../../lib/format.js';
 import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
 import { icon } from '../../../lib/icons.js';
@@ -16,6 +16,12 @@ const region = regions.find(({ slug }) => slug === Astro.params.region);
 const { name, code, province, population } = region;
 const year = newestYearOf(code);
 const summary = summaryOf(code, year);
+// The map opens the last year with final numbers, and this region can be late.
+const mapQuery = new URLSearchParams({
+  ...(year !== LAST_FULL_YEAR && { tahun: year }),
+  ...(isProvince(region) && { tingkat: 'provinsi' }),
+  daerah: code,
+});
 const peers = peersOf(region);
 const peerNumbers = peers.map((peer) => summaryOf(peer.code, year)).filter(Boolean);
 const peerBudgets = peers.filter((peer) => summaryOf(peer.code, year)).map((peer) => budgetOf(peer.code, year));
@@ -89,7 +95,7 @@ const intro = isProvince(region)
   <p class="lede">{lede}</p>
   <p class="muted small" set:html={intro} />
   <p class="actions">
-    <a class="btn" href={localizeHref(`/?${isProvince(region) ? 'tingkat=provinsi&' : ''}daerah=${code}`, locale)}><Fragment set:html={icon('map-pin', { size: 15 })} />{m.view_map()}</a>
+    <a class="btn" href={localizeHref(`/?${mapQuery}`, locale)}><Fragment set:html={icon('map-pin', { size: 15 })} />{m.view_map()}</a>
     <a class="btn" href={`/api/regions/${code}.json`} data-pagepulse-click="Download data"><Fragment set:html={icon('download', { size: 15 })} />JSON</a>
   </p>
   {summary && (

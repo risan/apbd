@@ -139,12 +139,14 @@ for (const [year, budgets] of checked) {
   console.log(`${year}: ${regions.length - without.length} budgets, none of: ${without.join(', ') || '-'}`);
 }
 
-// The numbers are as old as the download of the last two years, the only ones that still change.
-const recent = years.slice(-2);
+const dayInJakarta = (time) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(time);
+// The numbers are as old as the download of this year and the one before, the only ones that still change.
+const thisYear = Number(dayInJakarta(Date.now()).slice(0, 4));
+const recent = [thisYear - 1, thisYear].map(String);
 
 if (recent.every((year) => checked.some(([name]) => name === year))) {
   const times = await Promise.all(recent.map(async (year) => (await stat(`${RAW}${year}/provinces.json`)).mtime));
-  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(Math.min(...times));
+  const date = dayInJakarta(Math.min(...times));
 
   await writeFile(`${ROOT}data/updated.json`, `${JSON.stringify({ date })}\n`);
 }

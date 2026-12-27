@@ -64,9 +64,13 @@ test('any other problem with a file never leads to a page', async (t) => {
   }
 });
 
-test('half a list is not a list', () => {
+test('an error or half a list is not a list', () => {
   assert.ok(isList('[]'));
   assert.ok(isList('{"01":"Kab. Bandung"}'));
   assert.ok(!isList('{"01":"Kab. Ban'));
   assert.ok(!isList('<html></html>'));
+  assert.ok(!isList('null'));
+  assert.ok(!isList('{}'));
+  assert.ok(!isList('["Kab. Bandung"]'));
+  assert.ok(!isList('{"error":{"code":500}}'));
 });

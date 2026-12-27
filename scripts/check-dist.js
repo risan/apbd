@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
-import { doorJson, regionJson, yearJson } from '../src/lib/api.js';
+import { doorJson, doorRegions, regionJson, yearJson } from '../src/lib/api.js';
 import { regions, years } from '../src/lib/data.js';
 import { csvOf, FILES } from '../src/lib/downloads.js';
 
@@ -53,7 +53,7 @@ const downloads = [
   ...FILES.map((name) => [`csv/${name}.csv`, csvOf(name)]),
   ...years.map((year) => [`api/years/${year}.json`, JSON.stringify(yearJson(year))]),
   ...regions.map((region) => [`api/regions/${region.code}.json`, JSON.stringify(regionJson(region))]),
-  ...regions.map((region) => [`api/wilayah/${region.code}.json`, JSON.stringify(doorJson(region))]),
+  ...doorRegions.map((region) => [`api/wilayah/${region.code}.json`, JSON.stringify(doorJson(region))]),
 ];
 const wrong = [
   ...downloads.filter(([file, text]) => readFileSync(path.join(DIST_DIR, file), 'utf8') !== text),
@@ -63,6 +63,21 @@ const wrong = [
 if (wrong.length > 0) {
   console.error(`${wrong.length} downloads do not have the numbers of data/, such as ${[wrong[0]].flat()[0]}.`);
   process.exit(1);
+}
+
+// The card on Wilayah ID and the page that it opens have the same numbers.
+for (const region of doorRegions) {
+  const { url, figures } = doorJson(region);
+
+  for (const [locale, address] of Object.entries(url)) {
+    const page = readFileSync(path.join(DIST_DIR, new URL(address).pathname, 'index.html'), 'utf8');
+    const missing = figures.find(({ value }) => !page.includes(`>${value[locale]}<`));
+
+    if (missing) {
+      console.error(`${address} does not have the ${missing.label.en} of the card on Wilayah ID.`);
+      process.exit(1);
+    }
+  }
 }
 
 // Pagepulse counts each page once, without holding up the other scripts, and lists the broken links that lead to a 404 page.
