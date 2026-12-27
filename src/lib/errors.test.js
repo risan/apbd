@@ -8,7 +8,7 @@ test('error reports are off everywhere except on the live site', () => {
   for (const origin of [
     undefined,
     'http://localhost:4321',
-    'https://preview.uangdaerah.risanb.com',
+    'https://preview.apbd.risanb.com',
     `${ORIGIN}:8443`,
   ]) {
     assert.equal(startErrorReports({ origin }), null);

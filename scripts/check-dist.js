@@ -48,7 +48,7 @@ for (const notFoundPage of ['404.html', 'en/404.html']) {
 }
 
 // Every download has the numbers of `data/`.
-const zip = unzipSync(readFileSync(path.join(DIST_DIR, 'download/uang-daerah.zip')));
+const zip = unzipSync(readFileSync(path.join(DIST_DIR, 'download/apbd.zip')));
 const downloads = [
   ...FILES.map((name) => [`csv/${name}.csv`, csvOf(name)]),
   ...years.map((year) => [`api/years/${year}.json`, JSON.stringify(yearJson(year))]),
@@ -56,7 +56,7 @@ const downloads = [
 ];
 const wrong = [
   ...downloads.filter(([file, text]) => readFileSync(path.join(DIST_DIR, file), 'utf8') !== text),
-  ...FILES.filter((name) => strFromU8(zip[`uang-daerah/${name}.csv`] ?? new Uint8Array()) !== csvOf(name)),
+  ...FILES.filter((name) => strFromU8(zip[`apbd/${name}.csv`] ?? new Uint8Array()) !== csvOf(name)),
 ];
 
 if (wrong.length > 0) {
@@ -73,7 +73,7 @@ for (const file of files.filter((name) => name.endsWith('.html'))) {
   if (
     tags.length !== 1 ||
     !/\sasync\b/.test(tags[0]) ||
-    !tags[0].includes('data-site="uangdaerah.risanb.com"') ||
+    !tags[0].includes('data-site="apbd.risanb.com"') ||
     tags[0].includes('data-missing') !== isMissing ||
     tags[0].includes('data-auto="false"') !== isMissing
   ) {

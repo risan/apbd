@@ -25,8 +25,8 @@ const csvFiles = FILES.toReversed().map((name) => {
 });
 const files = [
   {
-    name: 'uang-daerah.zip',
-    href: '/download/uang-daerah.zip',
+    name: 'apbd.zip',
+    href: '/download/apbd.zip',
     contents: m.download_zip(),
     rows: csvFiles.reduce((total, { rows }) => total + rows, 0),
     bytes: allZip().length,

@@ -1,7 +1,7 @@
 {
   "$schema": "https://inlang.com/schema/inlang-message-format",
-  "site_name": "Uang Daerah",
-  "site_description": "Where the money of your region comes from, and what it pays for. The budget (APBD) of every province, city and regency in Indonesia since 2011.",
+  "site_name": "APBD",
+  "site_description": "The budget (APBD) of every province, city and regency in Indonesia since 2011: where the money comes from, and what it pays for.",
   "nav_map": "Map",
   "nav_regions": "Regions",
   "nav_download": "Download",
@@ -60,7 +60,7 @@
   "zoom_out": "Zoom out",
   "regions_title": "All regions",
   "regions_lede": "Choose a province, city or regency to see its income and spending.",
-  "region_title": "The budget of {name}",
+  "region_title": "APBD of {name}",
   "region_lede": "In {year}, {name} spent {spending}, or {person} per person. Staff pay took {staff} of it.",
   "region_intro": "{link} is in {province} and has {population} people.",
   "region_intro_province": "{link} has {population} people. This is the budget of the province itself, without those of its cities and regencies.",

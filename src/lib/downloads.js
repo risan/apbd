@@ -30,7 +30,7 @@ export function allZip() {
   zip ??= zipSync(
     Object.fromEntries(
       [...FILES.map((name) => [`${name}.csv`, csvOf(name)]), ['README.md', readFileSync('README.md', 'utf8')]].map(
-        ([name, text]) => [`uang-daerah/${name}`, strToU8(text)],
+        ([name, text]) => [`apbd/${name}`, strToU8(text)],
       ),
     ),
     { level: 6 },

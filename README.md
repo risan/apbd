@@ -1,6 +1,6 @@
-# Uang Daerah
+# APBD
 
-Where the money of every region in Indonesia comes from, and what it pays for: [uangdaerah.risanb.com](https://uangdaerah.risanb.com). It has the budgets (APBD) of 38 provinces and 508 cities and regencies since 2011: the plan, and what they really received and spent.
+Where the money of every region in Indonesia comes from, and what it pays for: [apbd.risanb.com](https://apbd.risanb.com). It has the budgets (APBD) of 38 provinces and 508 cities and regencies since 2011: the plan, and what they really received and spent.
 
 The numbers come from the [Portal Data SIKD](https://djpk.kemenkeu.go.id/portal/data/apbd) of DJPK, Ministry of Finance. This is an independent project, not one of the government.
 
@@ -8,12 +8,12 @@ The numbers come from the [Portal Data SIKD](https://djpk.kemenkeu.go.id/portal/
 
 | What | Where |
 |---|---|
-| Everything | [`/download/uang-daerah.zip`](https://uangdaerah.risanb.com/download/uang-daerah.zip) |
-| All budgets of one year | `/csv/<year>.csv`, such as [`/csv/2025.csv`](https://uangdaerah.risanb.com/csv/2025.csv) |
-| The regions | [`/csv/regions.csv`](https://uangdaerah.risanb.com/csv/regions.csv) |
-| The official name of each line | [`/csv/accounts.csv`](https://uangdaerah.risanb.com/csv/accounts.csv) |
-| The main numbers of all regions in one year | `/api/years/<year>.json`, such as [`/api/years/2025.json`](https://uangdaerah.risanb.com/api/years/2025.json) |
-| All years of one region | `/api/regions/<code>.json`, such as [`/api/regions/32.73.json`](https://uangdaerah.risanb.com/api/regions/32.73.json) |
+| Everything | [`/download/apbd.zip`](https://apbd.risanb.com/download/apbd.zip) |
+| All budgets of one year | `/csv/<year>.csv`, such as [`/csv/2025.csv`](https://apbd.risanb.com/csv/2025.csv) |
+| The regions | [`/csv/regions.csv`](https://apbd.risanb.com/csv/regions.csv) |
+| The official name of each line | [`/csv/accounts.csv`](https://apbd.risanb.com/csv/accounts.csv) |
+| The main numbers of all regions in one year | `/api/years/<year>.json`, such as [`/api/years/2025.json`](https://apbd.risanb.com/api/years/2025.json) |
+| All years of one region | `/api/regions/<code>.json`, such as [`/api/regions/32.73.json`](https://apbd.risanb.com/api/regions/32.73.json) |
 
 No key and no login, and any site can use the files.
 
