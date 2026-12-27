@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
-import { yearJson } from './api.js';
+import { doorJson, yearJson } from './api.js';
 import { ranksOf } from './budget.js';
 import { budgetOf, isProvince, LAST_FULL_YEAR, lastFullYear, regions, summaryOf, years } from './data.js';
 import { localizeHref } from './i18n.js';
@@ -103,4 +103,18 @@ test('a report with almost no staff pay is not complete', () => {
   assert.ok(budgetOf('16.01', 2015).get('spending').actual > 0);
   assert.equal(summaryOf('16.01', 2015), null);
   assert.equal(yearJson(2015).regions['16.01'], null);
+});
+
+test('Wilayah ID gets ready texts in both languages, for every region', () => {
+  const door = doorJson(regions.find(({ code }) => code === '32.04'));
+
+  assert.equal(door.url.en, 'https://apbd.risanb.com/en/daerah/kab-bandung/');
+  assert.equal(door.figures.length, 4);
+  assert.match(door.figures[0].value.id, /^Rp[\d,.]+ (triliun|miliar)$/);
+  assert.match(door.figures[0].value.en, /^Rp[\d,.]+ (trillion|billion)$/);
+  assert.match(door.figures[1].value.id, /^\d+%$/);
+
+  for (const region of regions) {
+    assert.ok(!JSON.stringify(doorJson(region)).includes('–'), region.name);
+  }
 });

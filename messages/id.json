@@ -140,5 +140,6 @@
   "not_found_title": "Halaman tidak ditemukan",
   "not_found_text": "Alamat ini tidak ada. Coba dari halaman utama.",
   "back_home": "Ke halaman utama",
-  "source_rounded": "Untuk daerah Papua yang pindah provinsi pada 2022, angka sebelum 2023 dibulatkan ke Rp10 juta. Portal hanya menampilkannya di halaman web, tidak dalam berkas."
+  "source_rounded": "Untuk daerah Papua yang pindah provinsi pada 2022, angka sebelum 2023 dibulatkan ke Rp10 juta. Portal hanya menampilkannya di halaman web, tidak dalam berkas.",
+  "door_note": "Realisasi {year}"
 }

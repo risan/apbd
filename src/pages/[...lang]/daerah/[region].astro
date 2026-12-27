@@ -3,7 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import Groups from '../../../components/Groups.astro';
 import { accountsOf } from '../../../lib/accounts.js';
 import { groupsOf, INCOME, medianOf, SPENDING } from '../../../lib/budget.js';
-import { budgetOf, fieldOf, isProvince, LAST_FULL_YEAR, peersOf, regions, summaryOf, years } from '../../../lib/data.js';
+import { budgetOf, fieldOf, isProvince, newestYearOf, peersOf, regions, summaryOf, years } from '../../../lib/data.js';
 import { formatNumber, formatRupiah, formatShare } from '../../../lib/format.js';
 import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
 import { icon } from '../../../lib/icons.js';
@@ -14,8 +14,7 @@ export const getStaticPaths = () => localePaths(regions.map(({ slug }) => ({ par
 const locale = Astro.currentLocale ?? 'id';
 const region = regions.find(({ slug }) => slug === Astro.params.region);
 const { name, code, province, population } = region;
-// The newest year with final numbers of this region.
-const year = years.findLast((item) => item <= LAST_FULL_YEAR && summaryOf(code, item)) ?? LAST_FULL_YEAR;
+const year = newestYearOf(code);
 const summary = summaryOf(code, year);
 const peers = peersOf(region);
 const peerNumbers = peers.map((peer) => summaryOf(peer.code, year)).filter(Boolean);

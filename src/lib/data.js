@@ -71,6 +71,10 @@ export function summaryOf(code, year) {
   return summary?.staffShare > LOWEST_STAFF_SHARE ? summary : null;
 }
 
+// The newest year with final numbers of a region.
+export const newestYearOf = (code) =>
+  years.findLast((year) => year <= LAST_FULL_YEAR && summaryOf(code, year)) ?? LAST_FULL_YEAR;
+
 // Provinces have other tasks than cities and regencies, so each is compared only with its own kind.
 export const isProvince = ({ type }) => type === 'provinsi';
 export const peersOf = (region) => regions.filter((other) => isProvince(other) === isProvince(region));

@@ -1,7 +1,7 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
-import { regionJson, yearJson } from '../src/lib/api.js';
+import { doorJson, regionJson, yearJson } from '../src/lib/api.js';
 import { regions, years } from '../src/lib/data.js';
 import { csvOf, FILES } from '../src/lib/downloads.js';
 
@@ -53,6 +53,7 @@ const downloads = [
   ...FILES.map((name) => [`csv/${name}.csv`, csvOf(name)]),
   ...years.map((year) => [`api/years/${year}.json`, JSON.stringify(yearJson(year))]),
   ...regions.map((region) => [`api/regions/${region.code}.json`, JSON.stringify(regionJson(region))]),
+  ...regions.map((region) => [`api/wilayah/${region.code}.json`, JSON.stringify(doorJson(region))]),
 ];
 const wrong = [
   ...downloads.filter(([file, text]) => readFileSync(path.join(DIST_DIR, file), 'utf8') !== text),

@@ -140,5 +140,6 @@
   "not_found_title": "Page not found",
   "not_found_text": "This address does not exist. Try the home page.",
   "back_home": "To the home page",
-  "source_rounded": "For the regions of Papua that moved to a new province in 2022, the numbers before 2023 are rounded to Rp10 million. The portal has them only on its page, not as a file."
+  "source_rounded": "For the regions of Papua that moved to a new province in 2022, the numbers before 2023 are rounded to Rp10 million. The portal has them only on its page, not as a file.",
+  "door_note": "Actual numbers of {year}"
 }
