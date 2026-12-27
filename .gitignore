@@ -1,4 +1,4 @@
-raw/
+raw
 node_modules
 dist/
 .astro/
@@ -6,5 +6,6 @@ dist/
 .cloudflare/
 src/paraglide/
 test-results/
-.claude/worktrees/
 *.tmp
+
+/.claude/
