@@ -113,6 +113,11 @@ export function typicalOf(level, year) {
   const known = regions.filter(
     (region) => isProvince(region) === (level === 'provinsi') && summaryOf(region.code, year),
   );
+  // A new year can start with the budgets of one level only.
+  if (!known.length) {
+    return null;
+  }
+
   const all = known.map(({ code, population }) => {
     const budget = budgetOf(code, year);
     const { income, spending } = summaryOf(code, year);

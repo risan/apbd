@@ -5,6 +5,7 @@ import {
   LAST_FULL_YEAR,
   newestYearOf,
   regions,
+  typicalOf,
   years,
 } from '../src/lib/data.js';
 import { expect, PHONE, test } from './fixtures.js';
@@ -51,9 +52,12 @@ test('a reader compares two regions, and the address keeps them', async ({ page,
     `Pada 2024, belanja pegawai adalah ${shares[0]} dari belanja Kota Bandung dan ${shares[1]} dari belanja Kota Medan.`,
   );
 
-  const share = Math.abs(other.years[2024].spending_per_person / one.years[2024].spending_per_person - 1);
+  const difference = other.years[2024].spending_per_person / one.years[2024].spending_per_person - 1;
 
-  await expect(page.getByRole('status')).toContainText(`sekitar ${percent(share)} lebih`);
+  await expect(page.getByRole('status')).toContainText(
+    `Belanja Kota Medan per penduduk sekitar ${percent(Math.abs(difference))} lebih ${difference > 0 ? 'besar' : 'kecil'}.`,
+  );
+  await expect(staff.nth(2)).toHaveText(percent(typicalOf('kota', 2024).parts.staff));
 
   await choose(page, '#second', 'Kota Bandung');
   await expect(page.getByRole('status')).toHaveText('Pilih dua daerah yang berbeda.');
@@ -75,18 +79,16 @@ test('provinces are compared with provinces, and a link opens the same view', as
 test('a year without good numbers is not compared, and the page says so', async ({ page }) => {
   const report = doubtful.find(
     ({ code, year, numbers }) =>
-      year === LAST_FULL_YEAR &&
-      numbers === 'actual' &&
-      newestYearOf(code) &&
-      !isProvince({ code }) &&
-      code !== BANDUNG,
+      year === LAST_FULL_YEAR && numbers === 'actual' && newestYearOf(code) && code !== BANDUNG,
   );
 
   test.skip(!report, 'All reports of the last year look right.');
 
-  const { name } = regions.find(({ code }) => code === report.code);
+  const region = regions.find(({ code }) => code === report.code);
+  const { name } = region;
+  const level = isProvince(region) ? 'tingkat=provinsi&' : '';
 
-  await open(page, `${COMPARE}?dengan=${report.code}&tahun=${LAST_FULL_YEAR}`);
+  await open(page, `${COMPARE}?${level}dengan=${report.code}&tahun=${LAST_FULL_YEAR}`);
   await expect(page.locator('.notice').first()).toContainText(
     `Tidak ada angka ${LAST_FULL_YEAR} yang layak dipakai untuk ${name}`,
   );
@@ -103,6 +105,7 @@ test('old years have no amounts per person, and a plan or a preliminary year has
   if (preliminary) {
     await page.getByLabel('Tahun').selectOption(String(preliminary));
     await expect(page.locator('.notice')).toContainText('masih sementara');
+    await expect(page.getByRole('status')).toContainText(`Pada ${preliminary} (sementara)`);
   }
 
   await page.getByLabel('Tahun').selectOption(String(LAST_FULL_YEAR + 1));
@@ -111,15 +114,30 @@ test('old years have no amounts per person, and a plan or a preliminary year has
 });
 
 test('a region that does not load can be tried again', async ({ page }) => {
-  await page.route('**/api/regions/35.78.json', (route) => route.fulfill({ status: 500 }));
+  await page.route('**/api/regions/35.78.json*', (route) => route.fulfill({ status: 500 }));
   await open(page, COMPARE);
   await expect(page.getByRole('alert')).toContainText('Data tidak dapat dimuat.');
   await expect(page.getByRole('table')).toHaveCount(0);
 
-  await page.unroute('**/api/regions/35.78.json');
+  await page.unroute('**/api/regions/35.78.json*');
   await page.getByRole('button', { name: 'Coba lagi' }).click();
   await expect(page.getByRole('table')).toBeVisible();
   await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('numbers of an update that came after the page are not mixed with old ones', async ({ page }) => {
+  await page.route('**/api/regions/35.78.json*', async (route) => {
+    const response = await route.fetch();
+
+    await route.fulfill({ response, json: { ...(await response.json()), updated: '2099-01-01' } });
+  });
+  await open(page, COMPARE);
+  await expect(page.getByRole('alert')).toContainText('Ada data baru');
+  await expect(page.getByRole('table')).toHaveCount(0);
+
+  await page.unroute('**/api/regions/35.78.json*');
+  await page.getByRole('button', { name: 'Muat ulang' }).click();
+  await expect(page.getByRole('table')).toBeVisible();
 });
 
 test('the comparison fits on a phone', async ({ page }) => {

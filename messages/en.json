@@ -169,8 +169,10 @@
   "versus_none": "There is no year with usable data for both of these regions.",
   "versus_late": "There are no usable {wanted} numbers for {names}, so this page uses {year}.",
   "versus_and": " and ",
-  "versus_jakarta": "The cities of Jakarta have no budget of their own. DKI Jakarta also pays for the work of a city, so it spends more than other provinces.",
+  "versus_jakarta": "The cities of Jakarta have no budget of their own. DKI Jakarta also pays for the work of a city, so it is hard to compare with other provinces.",
   "versus_number": "Number",
   "versus_total": "Total",
-  "versus_people_note": "With the population of December 2024."
+  "versus_people_note": "With the population of December 2024.",
+  "versus_stale": "There is new data since this page was opened.",
+  "versus_reload": "Reload"
 }

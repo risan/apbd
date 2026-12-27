@@ -15,6 +15,7 @@ import {
   newestYearOf,
   regions,
   summaryOf,
+  typicalOf,
   years,
 } from './data.js';
 import { formatRupiah, formatShare } from './format.js';
@@ -197,6 +198,33 @@ test('Wilayah ID gets a whole file for every region, about its newest final year
         ],
         region.name,
       );
+    }
+  }
+});
+
+test('what is usual comes only from good reports of the same level and year', () => {
+  // The lines of staff pay, before and after 2016, written out on purpose.
+  const STAFF = ['staff', 'staff-indirect', 'staff-direct'];
+
+  for (const [year, field] of [
+    [2014, 'actual'],
+    [LAST_FULL_YEAR, 'actual'],
+    [LAST_FULL_YEAR + 1, 'plan'],
+  ]) {
+    for (const level of ['kota', 'provinsi']) {
+      const shares = regions
+        .filter(({ code }) => code.includes('.') === (level === 'kota') && summaryOf(code, year))
+        .map(({ code }) => {
+          const budget = budgetOf(code, year);
+
+          return STAFF.reduce((sum, line) => sum + (budget.get(line)?.[field] ?? 0), 0) / budget.get('spending')[field];
+        })
+        .sort((a, b) => a - b);
+      const { length } = shares;
+      const middle = (shares[Math.floor((length - 1) / 2)] + shares[Math.floor(length / 2)]) / 2;
+
+      assert.ok(length > 20);
+      assert.ok(Math.abs(typicalOf(level, year).parts.staff - middle) < 1e-12, `${level} ${year}`);
     }
   }
 });

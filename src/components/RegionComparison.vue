@@ -7,12 +7,14 @@ import { formatNumber, formatRupiah, formatShare } from '../lib/format.js';
 import { useUrlState } from '../lib/use-url-state.js';
 import { bestYear, commonYears, compare, hasNumbers, numbersOf } from '../lib/versus.js';
 
-const { regions, years, lastYear, typical, labels } = defineProps({
+const { regions, years, lastYear, updated, typical, labels } = defineProps({
   // { code, name, province, href }
   regions: { type: Array, required: true },
   years: { type: Array, required: true },
   // The last year with final numbers.
   lastYear: { type: Number, required: true },
+  // The date of the data on this page.
+  updated: { type: String, required: true },
   // By level and year, the medians: { income, spending, parts }, with `parts` by id.
   typical: { type: Object, required: true },
   labels: { type: Object, required: true },
@@ -35,13 +37,15 @@ const codes = computed(() => [first.value, second.value]);
 const pair = computed(() => codes.value.map((code) => regions.find((region) => region.code === code)));
 const loaded = computed(() => codes.value.map((code) => files.value[code]).filter(Boolean));
 const isReady = computed(() => loaded.value.length === 2);
-const hasFailed = computed(() => !isReady.value && codes.value.some((code) => failed.value.includes(code)));
+const hasFailed = computed(() => codes.value.some((code) => !files.value[code] && failed.value.includes(code)));
+// The data was updated while this page was open. Its medians, and maybe the other region, are of the old data.
+const isStale = computed(() => loaded.value.some((file) => file.updated !== updated));
 const choices = computed(() => (isReady.value ? commonYears(loaded.value) : []));
 // The year that the page shows. Another region can have no good numbers for the year of the reader.
 const shown = computed(() =>
   choices.value.includes(year.value) ? year.value : choices.value[0] && bestYear(loaded.value),
 );
-const hasTable = computed(() => first.value !== second.value && Boolean(shown.value));
+const hasTable = computed(() => first.value !== second.value && !isStale.value && Boolean(shown.value));
 const numbers = computed(() => (shown.value ? loaded.value.map((file) => numbersOf(file, shown.value)) : null));
 const medians = computed(() => typical[level.value][shown.value]);
 
@@ -60,6 +64,10 @@ const answer = computed(() => {
     return labels.choose;
   }
 
+  if (isStale.value) {
+    return '';
+  }
+
   if (!isReady.value) {
     return hasFailed.value ? '' : labels.loading;
   }
@@ -73,7 +81,7 @@ const answer = computed(() => {
   const staffOf = ({ parts }) => formatShare(parts.find(({ id }) => id === 'staff').share, locale);
   const staff = fill(isPlan ? labels.staffPlan : labels.staff, {
     ...names.value,
-    year: shown.value,
+    year: isPlan ? shown.value : yearName(shown.value),
     one: staffOf(one),
     other: staffOf(other),
   });
@@ -165,7 +173,7 @@ async function load(code) {
   failed.value = failed.value.filter((item) => item !== code);
 
   try {
-    const response = await fetch(`/api/regions/${code}.json`);
+    const response = await fetch(`/api/regions/${code}.json?v=${updated}`);
 
     if (!response.ok) {
       throw new Error(`Region ${code}: ${response.status}`);
@@ -180,6 +188,7 @@ async function load(code) {
   }
 }
 
+const reload = () => location.reload();
 const loadPair = () => Promise.all(codes.value.map(load));
 const codesInLevel = () => inLevel.value.map(({ code }) => code);
 
@@ -214,6 +223,9 @@ onMounted(() => {
     </div>
     <p v-if="hasFailed" role="alert">
       {{ labels.failed }} <button class="btn" type="button" @click="loadPair">{{ labels.retry }}</button>
+    </p>
+    <p v-else-if="isStale" role="alert">
+      {{ labels.stale }} <button class="btn" type="button" @click="reload">{{ labels.reload }}</button>
     </p>
     <p class="answer" role="status">{{ answer }}</p>
     <template v-if="hasTable">

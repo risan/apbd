@@ -169,8 +169,10 @@
   "versus_none": "Tidak ada tahun dengan data yang layak dipakai untuk kedua daerah ini.",
   "versus_late": "Tidak ada angka {wanted} yang layak dipakai untuk {names}, jadi halaman ini memakai {year}.",
   "versus_and": " dan ",
-  "versus_jakarta": "Kota di Jakarta tidak punya anggaran sendiri. DKI Jakarta juga membayar tugas kota, jadi belanjanya lebih besar daripada provinsi lain.",
+  "versus_jakarta": "Kota di Jakarta tidak punya anggaran sendiri. DKI Jakarta juga membayar tugas kota, jadi sulit dibandingkan dengan provinsi lain.",
   "versus_number": "Angka",
   "versus_total": "Jumlah",
-  "versus_people_note": "Dengan jumlah penduduk per Desember 2024."
+  "versus_people_note": "Dengan jumlah penduduk per Desember 2024.",
+  "versus_stale": "Ada data baru sejak halaman ini dibuka.",
+  "versus_reload": "Muat ulang"
 }

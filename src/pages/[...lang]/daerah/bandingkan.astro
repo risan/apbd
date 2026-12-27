@@ -1,7 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import RegionComparison from '../../../components/RegionComparison.vue';
-import { isProvince, LAST_FULL_YEAR, regions, typicalOf, years } from '../../../lib/data.js';
+import { DATE, isProvince, LAST_FULL_YEAR, regions, typicalOf, years } from '../../../lib/data.js';
 import { localePaths, localizeHref } from '../../../lib/i18n.js';
 import { incomeTexts, spendingTexts } from '../../../lib/labels.js';
 import * as m from '../../../paraglide/messages.js';
@@ -50,6 +50,8 @@ const labels = {
   preliminaryNote: m.preliminary_note({ year: '{year}' }),
   failed: m.load_failed(),
   retry: m.retry(),
+  stale: m.versus_stale(),
+  reload: m.versus_reload(),
   year: m.year(),
   number: m.versus_number(),
   others: m.others(),
@@ -70,5 +72,5 @@ const labels = {
 <Base title={m.versus_title()} description={m.versus_lede()} section="regions">
   <h1 class="page-title">{m.versus_title()}</h1>
   <p class="lede">{m.versus_lede()}</p>
-  <RegionComparison client:load regions={list} years={years} lastYear={LAST_FULL_YEAR} typical={typical} labels={labels} />
+  <RegionComparison client:load regions={list} years={years} lastYear={LAST_FULL_YEAR} updated={DATE} typical={typical} labels={labels} />
 </Base>

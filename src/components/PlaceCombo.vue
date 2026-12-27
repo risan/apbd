@@ -37,7 +37,14 @@ const groups = computed(() => {
     return words.every((word) => text.includes(word));
   });
 
-  return [...Map.groupBy(found, ({ province }) => province)];
+  // Not Map.groupBy, which older phones do not have.
+  const byProvince = new Map();
+
+  for (const region of found) {
+    byProvince.set(region.province, [...(byProvince.get(region.province) ?? []), region]);
+  }
+
+  return [...byProvince];
 });
 
 // The box always starts with a name, so a part of it is a search too: "Bandung" in "Kota Bandung".
