@@ -28,7 +28,8 @@ export function isList(text) {
 
 export const isWorkbook = (text) => text.trimEnd().endsWith('</Workbook>');
 export const isPage = (text) => text.includes('Keterangan:') && text.trimEnd().endsWith('</html>');
-// The page has this notice in the place of the table when there is no budget, as for a regency before it was founded.
+// The page has this notice in the place of the table when there is no budget, as for a regency before it was founded. A
+// portal in trouble can show it too, so `build.js` must find the national total without this region.
 export const isEmptyPage = (text) => isPage(text) && text.includes('Dataset dapat diunduh dalam format excel');
 // The portal can fail after it sent the first line of a file. The status is 200 then, and the error is in the file.
 const isBroken = (text) => text.includes('<title>Server Error</title>');

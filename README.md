@@ -36,8 +36,8 @@ The columns of the CSV of a year:
 - **Some numbers of Papua are rounded.** For the regions that moved to a new province in 2022, the portal cannot make the files of the years before. We read its page instead, which rounds to 10 million rupiah.
 - **The cities of Jakarta have no budget of their own.** Only the province has one.
 - **A region without a row has no budget at the ministry in that year.** Most of these did not exist yet.
-- **Two reports are not complete.** Ogan Komering Ulu has almost no staff pay in 2015, and Sikka has only staff pay in 2014. The CSV files have their numbers, and `/api/years/` has `null` for them.
-- **Kota Tangerang Selatan spent 2.5 times its plan in 2014.** Its report has a grant of Rp4 trillion that was not in the plan, both in the income and in the investment.
+- **Five reports are not complete.** They have almost no staff pay or no investment at all: Aceh Singkil and Padangsidimpuan in 2011, Sekadau in 2012, Sikka in 2014 and Ogan Komering Ulu in 2015. The CSV files have their numbers, and `/api/years/` has `null` for them.
+- **A few old reports are odd, and we keep them as they are.** Kota Kupang, Mamberamo Tengah and Sijunjung seem to miss a part of 2011. Kota Bitung in 2011 and Kota Tangerang Selatan in 2014 spent more than twice their plan.
 - **`staff_share` is not exactly the 30% of the law.** Article 146 of Law 1/2022 does not count some allowances of teachers, which the portal does not show apart.
 
 ## How We Check It

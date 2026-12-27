@@ -97,7 +97,11 @@ async function readYear(year) {
   );
 
   if (differences.length) {
-    throw new Error(`${year}: not the national total:\n  ${differences.join('\n  ')}`);
+    const empty = regions.filter(({ code }) => budgets.get(code)?.size === 0).map(({ name }) => name);
+
+    throw new Error(
+      `${year}: not the national total:\n  ${differences.join('\n  ')}\nNo budget, maybe by mistake: ${empty.join(', ')}`,
+    );
   }
 
   // A budget that was there before never disappears, so then the portal has a problem.

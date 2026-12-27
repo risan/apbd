@@ -60,18 +60,15 @@ const summaries = new Map(
   ]),
 );
 
-// Every region pays staff and also buys other things: the lowest share is 2%, in a new province. So a report with almost
-// no staff pay is not complete, as of Ogan Komering Ulu in 2015, and neither is one with only staff pay, as of Sikka in
-// 2014.
+// Every region pays staff and invests: the lowest share of staff is 2%, in a new province. So a report with almost no
+// staff pay or without any investment is not complete.
 const LOWEST_STAFF_SHARE = 0.01;
-const HIGHEST_STAFF_SHARE = 0.95;
 
 // Null when the ministry has no budget, or an incomplete one. So a summary always has all its shares.
 export function summaryOf(code, year) {
   const summary = summaries.get(year).get(code);
 
-  const isComplete =
-    summary?.staffShare > LOWEST_STAFF_SHARE && summary.staffShare < HIGHEST_STAFF_SHARE && summary.income > 0;
+  const isComplete = summary?.staffShare > LOWEST_STAFF_SHARE && summary.capitalShare > 0 && summary.income > 0;
 
   return isComplete ? summary : null;
 }

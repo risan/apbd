@@ -103,12 +103,13 @@ test('the list and the page of a region give it the same rank', () => {
   }
 });
 
-test('a report with almost no staff pay, or with nothing else, is not complete', () => {
+test('a report with almost no staff pay, or without investment, is not complete', () => {
   for (const [code, year] of [
     ['16.01', 2015],
     ['53.07', 2014],
+    ['61.09', 2012],
   ]) {
-    assert.ok(budgetOf(code, year).get('spending').actual > 0);
+    assert.ok(budgetOf(code, year));
     assert.equal(summaryOf(code, year), null);
     assert.equal(yearJson(year).regions[code], null);
   }
