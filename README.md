@@ -35,7 +35,9 @@ The columns of the CSV of a year:
 - **The net financing is not here.** On the portal it is 0 when a region has only one of its two sides, and until 2015 it adds what goes out. `financing-in` minus `financing-out` is right.
 - **Some numbers of Papua are rounded.** For the regions that moved to a new province in 2022, the portal cannot make the files of the years before. We read its page instead, which rounds to 10 million rupiah.
 - **The cities of Jakarta have no budget of their own.** Only the province has one.
-- **A region without a row has no budget at the ministry in that year.** Most of these did not exist yet. Ogan Komering Ulu has a report for 2015 with almost no staff pay, so it is not complete, and `/api/years/2015.json` has `null` for it.
+- **A region without a row has no budget at the ministry in that year.** Most of these did not exist yet.
+- **Two reports are not complete.** Ogan Komering Ulu has almost no staff pay in 2015, and Sikka has only staff pay in 2014. The CSV files have their numbers, and `/api/years/` has `null` for them.
+- **Kota Tangerang Selatan spent 2.5 times its plan in 2014.** Its report has a grant of Rp4 trillion that was not in the plan, both in the income and in the investment.
 - **`staff_share` is not exactly the 30% of the law.** Article 146 of Law 1/2022 does not count some allowances of teachers, which the portal does not show apart.
 
 ## How We Check It

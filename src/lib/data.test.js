@@ -103,10 +103,15 @@ test('the list and the page of a region give it the same rank', () => {
   }
 });
 
-test('a report with almost no staff pay is not complete', () => {
-  assert.ok(budgetOf('16.01', 2015).get('spending').actual > 0);
-  assert.equal(summaryOf('16.01', 2015), null);
-  assert.equal(yearJson(2015).regions['16.01'], null);
+test('a report with almost no staff pay, or with nothing else, is not complete', () => {
+  for (const [code, year] of [
+    ['16.01', 2015],
+    ['53.07', 2014],
+  ]) {
+    assert.ok(budgetOf(code, year).get('spending').actual > 0);
+    assert.equal(summaryOf(code, year), null);
+    assert.equal(yearJson(year).regions[code], null);
+  }
 });
 
 // Wilayah ID refuses a file without one of these.
