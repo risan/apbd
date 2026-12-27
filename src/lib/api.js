@@ -1,6 +1,16 @@
 // The JSON files, at build time. The map uses the file of a year too.
 import { FIRST_YEAR_PER_PERSON } from './measures.js';
-import { budgetOf, DATE, fieldOf, newestYearOf, regions, summaryOf, years } from './data.js';
+import {
+  budgetOf,
+  DATE,
+  doubtful,
+  fieldOf,
+  isPreliminaryYear,
+  newestYearOf,
+  regions,
+  summaryOf,
+  years,
+} from './data.js';
 import { formatRupiah, formatShare } from './format.js';
 import { LOCALES, localizeHref } from './i18n.js';
 import * as m from '../paraglide/messages.js';
@@ -24,8 +34,12 @@ function numbersOf(region, year) {
 export const yearJson = (year) => ({
   year,
   numbers: fieldOf(year),
+  preliminary: isPreliminaryYear(year),
   updated: DATE,
   regions: Object.fromEntries(regions.map((region) => [region.code, numbersOf(region, year)])),
+  doubtful: Object.fromEntries(
+    doubtful.filter((item) => item.year === year).map(({ code, problem }) => [code, problem]),
+  ),
 });
 
 export const regionJson = (region) => ({
@@ -41,7 +55,13 @@ export const regionJson = (region) => ({
 
       return [
         year,
-        budget && { numbers: fieldOf(year), ...numbersOf(region, year), lines: Object.fromEntries(budget) },
+        budget && {
+          numbers: fieldOf(year),
+          preliminary: isPreliminaryYear(year),
+          doubtful: doubtful.find((item) => item.code === region.code && item.year === year)?.problem ?? null,
+          ...numbersOf(region, year),
+          lines: Object.fromEntries(budget),
+        },
       ];
     }),
   ),

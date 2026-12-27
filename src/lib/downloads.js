@@ -3,11 +3,11 @@ import path from 'node:path';
 import { strToU8, zipSync } from 'fflate';
 import { accountsOf } from './accounts.js';
 import { toCsv } from './csv.js';
-import { DATA_DIR, years } from './data.js';
+import { budgetOf, DATA_DIR, doubtful, regions, years } from './data.js';
 
 const dataFile = (file) => readFileSync(path.join(DATA_DIR, file), 'utf8');
 
-export const FILES = ['regions', 'accounts', ...years.map(String)];
+export const FILES = ['regions', 'accounts', 'doubtful', ...years.map(String)];
 
 // The name of each line at the ministry, and the line that includes it, in each year.
 const accountsCsv = () =>
@@ -16,9 +16,31 @@ const accountsCsv = () =>
     years.flatMap((year) => accountsOf(year).map(({ id, parent, name }) => [year, id, parent, name])),
   );
 
+// The reports that the site does not show, with the reason.
+const doubtfulCsv = () =>
+  toCsv(
+    ['code', 'name', 'year', 'reason', 'income', 'spending'],
+    doubtful.map(({ code, year, problem }) => {
+      const budget = budgetOf(code, year);
+
+      return [
+        code,
+        regions.find((region) => region.code === code).name,
+        year,
+        problem,
+        budget.get('income').actual,
+        budget.get('spending').actual,
+      ];
+    }),
+  );
+
 export function csvOf(name) {
   if (name === 'accounts') {
     return accountsCsv();
+  }
+
+  if (name === 'doubtful') {
+    return doubtfulCsv();
   }
 
   return dataFile(name === 'regions' ? 'regions.csv' : `budgets/${name}.csv`);

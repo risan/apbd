@@ -147,3 +147,29 @@ test('no page is wider than a phone', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(PHONE.width);
   }
 });
+
+test('a report that is wrong at the ministry has no numbers, and the page of the region says why', async ({ page }) => {
+  await open(page, '/?daerah=64.72');
+  await expect(page.locator('.is-selected')).toContainText('Tidak ada data yang bisa dipercaya');
+
+  await page.getByRole('link', { name: 'Rincian Kota Samarinda' }).click();
+  await expect(page.locator('.notice')).toContainText('Laporan 2025 daerah ini');
+  await expect(page.locator('.lede')).toContainText('Pada 2024');
+  await expect(page.locator('.history tbody tr').nth(1)).toContainText('Tidak ada data yang bisa dipercaya');
+  await page.locator('.notice').getByRole('link').click();
+  await expect(page.locator('#laporan')).toBeInViewport();
+});
+
+test('the map says when a year is preliminary, and shows the limit only since its law', async ({ page }) => {
+  await open(page, '/');
+  await expect(page.locator('.map-panel')).toContainText('batas 30%');
+  await expect(page.locator('.notice')).toHaveCount(0);
+
+  await page.getByLabel('Tahun').selectOption('2023');
+  await expect(page.locator('.map-legend')).toContainText('2023 (sementara)');
+  await expect(page.locator('.notice')).toContainText('Angka 2023 masih sementara');
+
+  await page.getByLabel('Tahun').selectOption('2021');
+  await expect(page.locator('.map-legend')).toContainText('2021');
+  await expect(page.locator('.map-panel')).not.toContainText('batas 30%');
+});

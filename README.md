@@ -29,20 +29,30 @@ The columns of the CSV of a year:
 ## Before You Use It
 
 - **The plan is usually the first budget of the year**, before the changes during the year. So the actual number can be more than 100% of it.
-- **A year is final from April of the next one.** Before that, `actual` is not complete. The site and `/api/years/` then use the plan, and `numbers` says which one it is.
+- **A year is final from October of the next one.** By then the reports are audited, and the regional councils have approved them. Before that, the site and `/api/years/` use the plan, and `numbers` says which one it is.
+- **2023 is preliminary.** On the portal, only 6% of its reports fit the next year exactly, and in the other years about 75 to 95% do. The final numbers can differ by a few percent. `preliminary` in the JSON files says so.
 - **The lines changed in 2016.** Lines with the same meaning have the same id in all years. Some exist only until 2015, such as `staff-indirect` and `staff-direct`, which together are `staff` today.
 - **Do not add a province to its cities and regencies.** Some money of the province goes on to them, so it would count twice.
 - **The net financing is not here.** On the portal it is 0 when a region has only one of its two sides, and until 2015 it adds what goes out. `financing-in` minus `financing-out` is right.
 - **Some numbers of Papua are rounded.** For the regions that moved to a new province in 2022, the portal cannot make the files of the years before. We read its page instead, which rounds to 10 million rupiah.
 - **The cities of Jakarta have no budget of their own.** Only the province has one.
 - **A region without a row has no budget at the ministry in that year.** Most of these did not exist yet.
-- **Five reports are not complete.** They have almost no staff pay or no investment at all: Aceh Singkil and Padangsidimpuan in 2011, Sekadau in 2012, Sikka in 2014 and Ogan Komering Ulu in 2015. The CSV files have their numbers, and `/api/years/` has `null` for them.
-- **A few old reports are odd, and we keep them as they are.** Kota Kupang, Mamberamo Tengah and Sijunjung seem to miss a part of 2011. Kota Bitung in 2011 and Kota Tangerang Selatan in 2014 spent more than twice their plan.
+- **Some reports on the portal are wrong**, and the site does not show them: see [How We Check It](#how-we-check-it). `/csv/doubtful.csv` has the list. The CSV file of a year still has their numbers, and `/api/years/` has `null` for them.
 - **`staff_share` is not exactly the 30% of the law.** Article 146 of Law 1/2022 does not count some allowances of teachers, which the portal does not show apart.
 
 ## How We Check It
 
-`scrapers/build.js` saves nothing when a file has a line that it does not know or an empty cell, when the parts of a budget do not add up to its total, when all regions together are not the national total of the ministry, or when a budget that was there before is gone.
+**The copy is right.** `scrapers/build.js` saves nothing when a file has a line that it does not know or an empty cell, when the parts of a budget do not add up to its total, when all regions together are not the national total of the ministry, or when a budget that was there before is gone.
+
+**The report is right.** The ministry publishes what a region sends, also when it is wrong. `src/lib/checks.js` finds these reports on every build:
+
+- `missing`: no staff pay, goods or investment.
+- `balance`: the money left at the end of the year is not the opening balance in the next report. The gap is more than 5% of the spending.
+- `total`: the income or the spending is far from the plan and also from the years around it. For example, the portal has everything twice for Kota Samarinda in 2025.
+
+A smaller mistake can still be there.
+
+**The numbers are those of the regions.** We compared some with what the regions or their auditor published: [DKI Jakarta 2025](https://www.antaranews.com/berita/5598747/apbd-2025-pad-dki-jakarta-capai-rp5122-triliun), [Kota Surabaya 2025](https://surabaya.go.id/id/berita/25320/pemkot-surabaya-bukukan-si-lpa-2025-rp-516-miliar-wali-kota-eri-pad-2026-on-the-track), [Kota Bandung 2025](https://terasbandung.com/2026/07/10/belanja-daerah-rp749-triliun-dan-pad-rp379-triliun-ini-laporan-keuangan-kota-bandung-2025), [Minahasa Utara 2024](https://pasal.id/peraturan/perda/perda-kab-minahasa-utara-1-2025), [Badung 2024](https://baliprawara.com/bupati-adi-arnawa-sampaikan-penjelasan-raperda-pertanggungjawaban-apbd-2024/) and [Jawa Barat 2019](https://www.bpk.go.id/assets/files/otherpub/2020/otherpub__2020_1603673448.pdf).
 
 ## Run Locally
 

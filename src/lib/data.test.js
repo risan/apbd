@@ -4,7 +4,19 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { doorJson, doorRegions, yearJson } from './api.js';
 import { ranksOf } from './budget.js';
-import { budgetOf, isProvince, LAST_FULL_YEAR, lastFullYear, newestYearOf, regions, summaryOf, years } from './data.js';
+import {
+  budgetOf,
+  checkedReports,
+  doubtful,
+  isPreliminaryYear,
+  isProvince,
+  LAST_FULL_YEAR,
+  lastFullYear,
+  newestYearOf,
+  regions,
+  summaryOf,
+  years,
+} from './data.js';
 import { formatRupiah, formatShare } from './format.js';
 import { localizeHref } from './i18n.js';
 
@@ -32,14 +44,61 @@ test('every region with a budget is on the map', () => {
   }
 });
 
-test('the years have no holes, and 2025 has every region', () => {
+test('the years have no holes', () => {
   assert.deepEqual(
     years,
     years.map((_, index) => 2011 + index),
   );
+});
+
+// The numbers that the regions published themselves, in reports to their councils: README.md has the links.
+test('our numbers are those of the regions', () => {
+  for (const [code, year, id, billions] of [
+    ['31', 2025, 'income', 80_030],
+    ['31', 2025, 'own', 51_220],
+    ['31', 2025, 'spending', 76_100],
+    ['31', 2025, 'capital', 13_150],
+    ['35.78', 2025, 'income', 10_634],
+    ['35.78', 2025, 'spending', 10_550],
+    ['32.73', 2025, 'own', 3_790],
+    ['32.73', 2025, 'spending', 7_490],
+    ['71.06', 2024, 'income', 1_078.6],
+    ['71.06', 2024, 'spending', 1_103.9],
+  ]) {
+    const { actual } = budgetOf(code, year).get(id);
+
+    assert.ok(Math.abs(actual / 1e9 / billions - 1) < 0.001, `${code} ${year} ${id}: ${actual / 1e9}`);
+  }
+});
+
+// Each of these differs from the number that the region published, or misses a part.
+test('a report that is known to be wrong is not on the site', () => {
+  for (const [code, year] of [
+    ['64.72', 2025],
+    ['71.06', 2025],
+    ['36.71', 2023],
+    ['52.72', 2014],
+    ['53.07', 2014],
+    ['16.01', 2015],
+    ['61.09', 2012],
+  ]) {
+    assert.ok(budgetOf(code, year), `${code} ${year}`);
+    assert.equal(summaryOf(code, year), null, `${code} ${year}`);
+    assert.equal(yearJson(year).regions[code], null);
+    assert.ok(yearJson(year).doubtful[code]);
+  }
+
+  // A page then has the year before.
+  assert.equal(newestYearOf('64.72'), 2024);
+});
+
+// If this fails, the portal has many new problems, or the checks do.
+test('almost all reports pass the checks, and only 2023 is preliminary', () => {
+  assert.ok(doubtful.length < checkedReports * 0.03, `${doubtful.length} of ${checkedReports}`);
+  assert.ok(doubtful.filter(({ year }) => year === LAST_FULL_YEAR).length < 20);
   assert.deepEqual(
-    regions.filter(({ code }) => !summaryOf(code, 2025)).map(({ name }) => name),
-    [],
+    years.filter((year) => year < 2025 && isPreliminaryYear(year)),
+    [2023],
   );
 });
 
@@ -75,9 +134,9 @@ test('the JSON of a year has the numbers of the source', () => {
   }
 });
 
-test('a year is final from April of the next one', () => {
-  assert.equal(lastFullYear('2026-03-31'), 2024);
-  assert.equal(lastFullYear('2026-04-01'), 2025);
+test('a year is final from October of the next one', () => {
+  assert.equal(lastFullYear('2026-09-30'), 2024);
+  assert.equal(lastFullYear('2026-10-01'), 2025);
 });
 
 // The list ranks the numbers of the JSON, and the page of a region ranks the summaries.
@@ -100,18 +159,6 @@ test('the list and the page of a region give it the same rank', () => {
 
       assert.equal(ranks[sorted.indexOf(json[code][short])], higher + 1, `${name} ${short}`);
     }
-  }
-});
-
-test('a report with almost no staff pay, or without investment, is not complete', () => {
-  for (const [code, year] of [
-    ['16.01', 2015],
-    ['53.07', 2014],
-    ['61.09', 2012],
-  ]) {
-    assert.ok(budgetOf(code, year));
-    assert.equal(summaryOf(code, year), null);
-    assert.equal(yearJson(year).regions[code], null);
   }
 });
 

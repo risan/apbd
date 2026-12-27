@@ -1,11 +1,14 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import { FIRST_YEAR_PER_PERSON } from '../../../lib/measures.js';
-import { LAST_FULL_YEAR } from '../../../lib/data.js';
-import { anchor, localePaths } from '../../../lib/i18n.js';
+import { checkedReports, doubtful, isPreliminaryYear, LAST_FULL_YEAR, years } from '../../../lib/data.js';
+import { formatNumber } from '../../../lib/format.js';
+import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
 import * as m from '../../../paraglide/messages.js';
 
 export const getStaticPaths = () => localePaths();
+
+const locale = Astro.currentLocale ?? 'id';
 
 const portal = anchor('https://djpk.kemenkeu.go.id/portal/data/apbd', 'Portal Data SIKD');
 const terms = anchor('https://djpk.kemenkeu.go.id/?page_id=7043', m.terms_link());
@@ -22,8 +25,12 @@ const news = anchor('https://news.ddtc.co.id/berita/nasional/1821458/ruu-apbn-20
     <p set:html={m.source_budget({ link: portal })} />
     <p>{m.source_checks()}</p>
     <p set:html={m.source_terms({ link: terms })} />
+    <h2 id="laporan">{m.source_doubt_title()}</h2>
+    <p>{m.source_doubt()}</p>
+    <p set:html={m.source_doubt_count({ count: doubtful.length, total: formatNumber(checkedReports, locale), link: anchor(localizeHref('/download/', locale), 'doubtful.csv') })} />
     <h2>{m.source_years_title()}</h2>
     <p>{m.source_years({ year: LAST_FULL_YEAR })}</p>
+    {years.filter(isPreliminaryYear).map((year) => <p>{m.source_preliminary({ year })}</p>)}
     <p>{m.source_plan()}</p>
     <h2>{m.source_groups_title()}</h2>
     <p>{m.source_groups()}</p>

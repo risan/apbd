@@ -49,7 +49,7 @@
   "income": "Income",
   "search_region": "Search a region",
   "no_matches": "No region has that name.",
-  "no_data": "No data, or not complete",
+  "no_data": "No data that we can trust",
   "jakarta_note": "The cities of Jakarta have no budget of their own. See DKI Jakarta under Provinces.",
   "open_page": "Details of",
   "load_failed": "The data could not be loaded.",
@@ -125,7 +125,7 @@
   "source_terms": "The content of the portal belongs to DJPK, and commercial use needs its permission. See {link}. This site is free and has no ads.",
   "terms_link": "the terms of DJPK",
   "source_years_title": "Plan and actual numbers",
-  "source_years": "Up to {year}, the numbers are what the regions really received and spent. A later year has its plan, until April of the next year.",
+  "source_years": "Up to {year}, the numbers are what the regions received and spent. A later year has its plan, until October of the next year. By then, the reports are audited and approved by the regional councils.",
   "source_plan": "The plan is usually the first budget, before the changes during the year. So the actual number can be more than 100% of it.",
   "source_groups_title": "Groups",
   "source_groups": "The lines of the budget changed in 2016. We put lines with the same meaning together, so that all years can be compared. Before 2016, staff pay is the sum of direct and indirect staff pay.",
@@ -141,5 +141,13 @@
   "not_found_text": "This address does not exist. Try the home page.",
   "back_home": "To the home page",
   "source_rounded": "For the regions of Papua that moved to a new province in 2022, the numbers before 2023 are rounded to Rp10 million. The portal has them only on its page, not as a file.",
-  "door_note": "Actual numbers of {year}"
+  "door_note": "Actual numbers of {year}",
+  "preliminary": "preliminary",
+  "preliminary_note": "The numbers of {year} are preliminary. For most regions, the final ones can differ by a few percent.",
+  "region_late": "The {missing} report of this region on the portal of the Ministry of Finance looks wrong or incomplete. So this page uses {year}. {link}",
+  "csv_doubtful": "The reports that we do not show, and why",
+  "source_doubt_title": "Reports that we do not show",
+  "source_doubt": "The portal has what each region sends, also when a report is wrong. So we check every report. The money left at the end of a year must be the opening balance in the report of the next year, with a gap of at most 5% of the spending. We also look for reports without staff pay, goods or investment, and for totals that are far from the plan and from other years.",
+  "source_doubt_count": "Of {total} reports, {count} do not pass. They are not on the map, in the ranks or in the medians. The list is in {link}. Their numbers are still in the CSV file of each year.",
+  "source_preliminary": "The numbers of {year} on the portal are preliminary. Most of its reports do not fit the next year exactly, and the final numbers can differ by a few percent."
 }

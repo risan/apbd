@@ -19,6 +19,8 @@ const { regions, years, first, labels } = defineProps({
 });
 
 const { locale } = labels;
+// The law with the limit on staff pay is of this year.
+const LIMIT_YEAR = 2022;
 const BORDERS = { kota: 'regencies', provinsi: 'provinces' };
 const level = ref('kota');
 const measure = ref('staff');
@@ -52,7 +54,14 @@ const bordersFile = computed(() => `borders:${level.value}`);
 const isCurrent = computed(() => String(numbers.value.year) === year.value);
 const yearFailed = computed(() => !isCurrent.value && failures.value.includes(yearFile.value));
 const bordersFailed = computed(() => !borders.value[level.value] && failures.value.includes(bordersFile.value));
-const isPlan = computed(() => numbers.value.numbers === 'plan');
+// What to know about the numbers of this year, or null when they are final.
+const status = computed(() => {
+  if (numbers.value.numbers === 'plan') {
+    return { name: labels.plan, note: labels.planNote };
+  }
+
+  return numbers.value.preliminary ? { name: labels.preliminary, note: labels.preliminaryNote } : null;
+});
 const inLevel = ({ code }) => code.includes('.') === (level.value === 'kota');
 
 // All regions of the level, in order, with their rank. A region without numbers is at the end and has no rank.
@@ -247,7 +256,7 @@ onMounted(getBorders);
       </div>
       <div class="map-legend">
         <p v-if="yearFailed">{{ labels.legends[measure] }}</p>
-        <p v-else>{{ labels.legends[measure] }}, {{ numbers.year }}{{ isPlan ? ` (${labels.plan})` : '' }}</p>
+        <p v-else>{{ labels.legends[measure] }}, {{ numbers.year }}{{ status ? ` (${status.name})` : '' }}</p>
         <ol>
           <li v-for="step in legend" :key="step.color">
             <span class="swatch" :style="{ background: step.color }"></span>{{ step.text }}
@@ -268,8 +277,8 @@ onMounted(getBorders);
         {{ labels.explain[measure] }}
         <strong v-if="!yearFailed">{{ labels.median.replaceAll('{year}', numbers.year) }} {{ format(median) }}.</strong>
       </p>
-      <p v-if="measure === 'staff'" class="muted small" v-html="labels.limitNote"></p>
-      <p v-if="isPlan && !yearFailed" class="notice">{{ labels.planNote.replaceAll('{year}', numbers.year) }}</p>
+      <p v-if="measure === 'staff' && numbers.year >= LIMIT_YEAR" class="muted small" v-html="labels.limitNote"></p>
+      <p v-if="status && !yearFailed" class="notice">{{ status.note.replaceAll('{year}', numbers.year) }}</p>
       <div class="list-tools">
         <input v-model="search" type="search" :placeholder="labels.search" :aria-label="labels.search" />
         <SegFilter v-model="order" :options="optionsOf(['high', 'low'], labels.orders)" :label="labels.orderLabel" />

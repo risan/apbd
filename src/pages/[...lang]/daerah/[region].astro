@@ -3,7 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import Groups from '../../../components/Groups.astro';
 import { accountsOf } from '../../../lib/accounts.js';
 import { groupsOf, INCOME, medianOf, SPENDING } from '../../../lib/budget.js';
-import { budgetOf, fieldOf, isProvince, LAST_FULL_YEAR, newestYearOf, peersOf, regions, summaryOf, years } from '../../../lib/data.js';
+import { budgetOf, doubtful, fieldOf, isPreliminaryYear, isProvince, LAST_FULL_YEAR, newestYearOf, peersOf, regions, summaryOf, years } from '../../../lib/data.js';
 import { formatNumber, formatRupiah, formatShare } from '../../../lib/format.js';
 import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
 import { icon } from '../../../lib/icons.js';
@@ -22,6 +22,7 @@ const mapQuery = new URLSearchParams({
   ...(isProvince(region) && { tingkat: 'provinsi' }),
   daerah: code,
 });
+const isLate = doubtful.some((item) => item.code === code && item.year === LAST_FULL_YEAR);
 const peers = peersOf(region);
 const peerNumbers = peers.map((peer) => summaryOf(peer.code, year)).filter(Boolean);
 const peerBudgets = peers.filter((peer) => summaryOf(peer.code, year)).map((peer) => budgetOf(peer.code, year));
@@ -42,7 +43,11 @@ function partsOf(total, groups) {
   }));
 }
 
-const history = years.toReversed().map((item) => ({ year: item, isPlan: fieldOf(item) === 'plan', ...summaryOf(code, item) }));
+const history = years.toReversed().map((item) => ({
+  year: item,
+  status: (fieldOf(item) === 'plan' && m.plan()) || (isPreliminaryYear(item) && m.preliminary()),
+  ...summaryOf(code, item),
+}));
 const highest = Math.max(...history.map(({ spending }) => spending ?? 0));
 const lines = summary && accountsOf(year).filter(({ id }) => budgetOf(code, year).has(id));
 const depthOf = ({ parent }) => (parent === null ? 0 : 1 + depthOf(lines.find(({ id }) => id === parent) ?? { parent: null }));
@@ -94,6 +99,7 @@ const intro = isProvince(region)
   <h1 class="page-title">{m.region_title({ name })}</h1>
   <p class="lede">{lede}</p>
   <p class="muted small" set:html={intro} />
+  {isLate && <p class="notice" set:html={m.region_late({ missing: LAST_FULL_YEAR, year, link: anchor(localizeHref('/sources/#laporan', locale), m.limit_link()) })} />}
   <p class="actions">
     <a class="btn" href={localizeHref(`/?${mapQuery}`, locale)}><Fragment set:html={icon('map-pin', { size: 15 })} />{m.view_map()}</a>
     <a class="btn" href={`/api/regions/${code}.json`} data-pagepulse-click="Download data"><Fragment set:html={icon('download', { size: 15 })} />JSON</a>
@@ -137,7 +143,7 @@ const intro = isProvince(region)
       <tbody>
         {history.map((item) => (
           <tr>
-            <th scope="row">{item.year}{item.isPlan && ` (${m.plan()})`}</th>
+            <th scope="row">{item.year}{item.status && ` (${item.status})`}</th>
             {item.spending ? (
               <Fragment>
                 <td class="track">{formatRupiah(item.spending, locale)}<span class="bar" aria-hidden="true"><span style={`width: ${(item.spending / highest) * 100}%`} /></span></td>
