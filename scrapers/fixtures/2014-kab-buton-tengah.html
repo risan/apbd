@@ -1,0 +1,207 @@
+<body class="hold-transition skin-blue layout-top-nav">
+<div class="wrapper">
+    <header class="main-header">
+        <nav class="navbar navbar-static-top">
+            <div class="container">
+                <div class="navbar-header">
+                    <a href="#" class="navbar-brand"></a>
+                    <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#navbar-collapse">
+                        <i class="fa fa-bars"></i>
+                    </button>
+                </div>
+            </div>
+            <!-- /.container-fluid -->
+        </nav>
+    </header>
+    <!-- Full Width Column -->
+    <div class="content-wrapper">
+        <div class="container">
+            &nbsp;
+            <section class="content">
+                <div class="col-md-12">
+                    <div class="box box-solid">
+                        <div class="box-body">
+                            <div class="box-group" id="accordion">
+                                <div class="panel box box-primary">
+                                    <div class="box-header with-border">
+                                        <h4 class="box-judul">
+                                            <i class="fa fa-filter text-light-blue"></i>
+                                            <a>
+                                                Filter data APBD
+                                            </a>
+                                        </h4>
+                                    </div>
+                                    <div >
+                                        <div class="box-body">
+                                            <form action="https://djpk.kemenkeu.go.id/portal/data/apbd" id="filter"  method="GET">
+                                            <div class="row">
+
+                                                <div class="col-md-2">
+                                                    <div class="form-group">
+                                                        <label>Periode</label>
+                                                        <select name="periode" class="form-control select2" id="sel_periode" style="width: 100%;">
+                                                                    
+                                                                    value="12">
+                                                                    Desember
+                                                                </option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-2">
+                                                    <div class="form-group">
+                                                        <label>Tahun</label>
+                                                        <select name="tahun" id="sel_tahun" class="form-control select2" style="width: 100%;">
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="form-group">
+                                                        <label>Wilayah</label>
+                                                        <select name="provinsi" id="sel_provinsi" class="form-control select2" style="width: 100%;">
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-3">
+                                                    <div class="form-group">
+                                                        <label>Sub-wilayah</label>
+                                                        <select name="pemda" id="sel_pemda" class="form-control select2" style="width: 100%;">
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-2">
+                                                    <div class="form-group">
+                                                        <label>&nbsp;</label>
+                                                        <button class="form-control btn btn-primary text-uppercase" type="submit" onclick="setLoading()">Submit</button>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            </form>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="loading"></div>
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="box box-default">
+                        <div id="content" class="box-body">
+                            <h3 id="judul" class="text-bold">POSTUR APBD</h3>
+                            <h4><label class="" id="wilayah">Kab. Buton Tengah</label></h4>
+                            <p><label id="disclaimer">Tahun 2014</label>
+                            </p>
+				<p><label></label></p>
+                            <p><label id="keterangan" class="miring-kanan">Keterangan: Data APBD Murni/Perubahan, realisasi APBD   s.d Desember TA 2014,  per 26 Desember 2026</label>
+                                <a id=link_csv href="https://djpk.kemenkeu.go.id/portal/csv_apbd?type=apbd&amp;periode=12&amp;tahun=2014&amp;provinsi=21&amp;pemda=16" class="btn btn-sm btn-default pull-right fa fa-file-excel-o"></a>
+                            </p>
+                            <div class="notif col-md-12">
+                                                                    <div class="alert alert-info alert-dismissible">
+                                        <button type="button" class="close" data-dismiss="alert" aria-hidden="true">&times;</button>
+                                        <h4><i class="icon fa fa-info"></i> Alert!</h4>
+                                        Dataset dapat diunduh dalam format excel melalui link berikut <a href="https://djpk.kemenkeu.go.id/?page_id=23282">Kunjungi</a>
+                                    </div>
+                            </div>
+                                                        <div id="tbl_data">
+                                                            </div>
+
+                        </div>
+                    </div>
+                                    </div>
+            </section>
+        </div>
+    </div>
+
+    <footer class="main-footer">
+        <div class="container">
+            <div class="text-center hidden-xs">
+                <label style="font-size: 20px;font-style:italic"><b>Komitmen,  inovasi, dan layanan terbaik wujud  integritas kami</b></label></label>
+            </div>
+            <strong>&nbsp;</strong>
+        </div>
+    </footer>
+</div>
+<script src="https://djpk.kemenkeu.go.id/portal/assets/jquery/jquery.min.js"></script>
+<script src="https://djpk.kemenkeu.go.id/portal/assets/bootstrap/js/bootstrap.min.js"></script>
+<script src="https://djpk.kemenkeu.go.id/portal/assets/adminlte/js/adminlte.js"></script>
+<script src="https://djpk.kemenkeu.go.id/portal/assets/select2/js/select2.full.min.js"></script>
+<script src="https://djpk.kemenkeu.go.id/portal/assets/numeral/numeral.js"></script>
+<script type="text/javascript">
+    let prov_sel = "21"
+    let pemda_sel = "16"
+    $(document).ready(function() {
+        $(".hover_tkdd").tooltip();
+        numeral.register('locale', 'id', {
+            delimiters: {
+                thousands: '.',
+                decimal: ','
+            },
+            abbreviations: {
+                thousand: 'r',
+                million: 'j',
+                billion: 'm',
+                trillion: 't'
+            },
+            ordinal: function(number) {
+                return number === 1 ? 'er' : 'ème';
+            },
+            currency: {
+                symbol: 'Rp'
+            }
+        });
+
+        numeral.locale('id');
+
+        function setLoading() {
+            $("#loading").append('<div class="overlay"><i class="fa fa-refresh fa-spin"></i></div>');
+        }
+
+        $("#sel_tahun").on('change', function() {
+            console.log('ok')
+            $.ajax({
+                type: 'GET',
+                url: "https://djpk.kemenkeu.go.id/portal/provinsi/" + $(this).val(),
+                success: function(a) {
+                    $("#sel_provinsi").empty();
+                    $("#sel_pemda").empty();
+                    $.each(a, function(x, y) {
+                    });
+
+                    $("#sel_provinsi").append(sel);
+                }
+            })
+        })
+        $("#sel_periode").val(12);
+        $('#sel_provinsi').val(prov_sel.toString().padStart(2, '0'));
+        $('#sel_provinsi').trigger('change');
+        $('#sel_pemda').val(pemda_sel.toString().padStart(2, '0'));
+        $('#sel_pemda').trigger('change');
+        $(".select2").select2();
+        $("#sel_provinsi").on('change', function() {
+            $.ajax({
+                type: 'GET',
+                url: "https://djpk.kemenkeu.go.id/portal/pemda/" + $(this).val() + '/' + $("#sel_tahun").val(),
+                success: function(a) {
+                    $("#sel_pemda").empty();
+                    let sel = '';
+                    $.each(a, function(x, y) {
+                    });
+                    $("#sel_pemda").append(sel);
+                }
+            })
+        })
+    })
+</script>
+<!-- Global site tag (gtag.js) - Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=UA-66447358-1"></script>
+<script>
+    window.dataLayer = window.dataLayer || [];
+
+    function gtag() {
+        dataLayer.push(arguments);
+    }
+    gtag('js', new Date());
+    gtag('config', 'UA-66447358-1');
+</script>
+</body>
+</html>

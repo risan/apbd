@@ -4,11 +4,11 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { parseCsv, toCsv } from '../src/lib/csv.js';
 import { compareWithNational, findGaps, lostFrom, readBudget, readFile as readTable, readPage } from './parse.js';
+import { ALL } from './portal.js';
 
 const ROOT = new URL('../', import.meta.url).pathname;
 const RAW = `${ROOT}raw/`;
 const BUDGETS = `${ROOT}data/budgets/`;
-const ALL = '--';
 const PROVINCE = '00';
 // The names of the ministry that differ from the official ones, or were official in the past.
 const NAMES_THERE = {
@@ -78,7 +78,7 @@ async function readYear(year) {
         budgets.set(code, budget);
       }
 
-      rounded += isPage ? 1 : 0;
+      rounded += isPage && budget.size ? 1 : 0;
 
       const gaps = findGaps(budget, year, isPage ? ROUNDING * 10 : undefined);
 

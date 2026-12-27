@@ -3,13 +3,12 @@
 // `node scrapers/download.js 2025 2026` asks only for these years.
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { isList, request, requestBudget } from './portal.js';
+import { ALL, isList, request, requestBudget } from './portal.js';
 
 const RAW = new URL('../raw/', import.meta.url).pathname;
 const FIRST_YEAR = 2011;
 // The site is small and slow, so be careful with it.
 const WORKERS = 2;
-const ALL = '--';
 
 const asked = process.argv.slice(2);
 const years = asked.length

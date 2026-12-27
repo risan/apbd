@@ -1,4 +1,5 @@
 import { WRONG_LINES, accountsOf, isOldFormat } from '../src/lib/accounts.js';
+import { isEmptyPage } from './portal.js';
 
 // Every budget has these lines.
 const REQUIRED = ['income', 'spending'];
@@ -24,6 +25,10 @@ export function readFile(xml) {
 
 // The page of a budget has the same lines in billions, with two decimals: "1.525,34 M" is 1,525,340,000,000.
 export function readPage(html) {
+  if (isEmptyPage(html) && !html.includes(PAGE_ROW)) {
+    return [HEADER];
+  }
+
   const rows = [...html.matchAll(/<tr class="text-left"(.*?)<tr\/>/gs)].map(([, row]) =>
     [...row.matchAll(/<td[^>]*>([^<]*)<\/td>/g)]
       .map(([, text]) => text.trim())

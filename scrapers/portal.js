@@ -1,5 +1,7 @@
 // Asks the portal of the Ministry of Finance (DJPK) for its files.
 const PORTAL = 'https://djpk.kemenkeu.go.id/portal/';
+// The code of all provinces, or of all regions.
+export const ALL = '--';
 const ATTEMPTS = 5;
 const BROKEN_ATTEMPTS = 2;
 const TIMEOUT = 30_000;
@@ -26,6 +28,10 @@ export function isList(text) {
 
 export const isWorkbook = (text) => text.trimEnd().endsWith('</Workbook>');
 export const isPage = (text) => text.includes('Keterangan:') && text.trimEnd().endsWith('</html>');
+// The page has this notice in the place of the table when there is no budget, as for a regency before it was founded.
+export const isEmptyPage = (text) => isPage(text) && text.includes('Dataset dapat diunduh dalam format excel');
+// The portal can fail after it sent the first line of a file. The status is 200 then, and the error is in the file.
+const isBroken = (text) => text.includes('<title>Server Error</title>');
 
 export async function request(path, isGood) {
   for (let attempt = 1; ; attempt += 1) {
@@ -35,10 +41,10 @@ export async function request(path, isGood) {
       const response = await fetch(PORTAL + path, { signal: AbortSignal.timeout(TIMEOUT) });
       const text = await response.text();
 
-      status = response.status;
+      status = isBroken(text) ? 500 : response.status;
 
       if (!response.ok || !isGood(text)) {
-        throw new Error(`${response.status}, ${text.length} characters`);
+        throw new Error(`${status}, ${text.length} characters`);
       }
 
       return text;
@@ -52,18 +58,25 @@ export async function request(path, isGood) {
   }
 }
 
-// The file of a budget, or its page when the portal is known to have no file. Any other problem stops the run: a page
-// must never replace exact numbers.
+// The file of a budget. When the portal cannot make it, the page can say that there is no budget, or have the budget of
+// a region that is known to have no file. Any other problem stops the run: a page must never replace exact numbers.
 export async function requestBudget(year, province, region) {
   const query = `periode=12&tahun=${year}&provinsi=${province}&pemda=${region}`;
 
   try {
     return { type: 'xml', text: await request(`csv_apbd?type=apbd&${query}`, isWorkbook) };
   } catch (error) {
-    if (error.status !== 500 || !BROKEN_PROVINCES.includes(province) || Number(year) > LAST_BROKEN_YEAR) {
+    if (error.status !== 500 || province === ALL) {
       throw error;
     }
 
-    return { type: 'html', text: await request(`data/apbd?${query}`, isPage) };
+    const text = await request(`data/apbd?${query}`, isPage);
+    const isKnown = BROKEN_PROVINCES.includes(province) && Number(year) <= LAST_BROKEN_YEAR;
+
+    if (!isKnown && !isEmptyPage(text)) {
+      throw error;
+    }
+
+    return { type: 'html', text };
   }
 }

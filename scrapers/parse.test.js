@@ -89,6 +89,12 @@ test('the page of a budget has the lines of its file, rounded to 10 million', ()
   assert.deepEqual(findGaps(budget, 2016, 50_000_000), []);
 });
 
+test('the page of a regency before it was founded has no budget', () => {
+  const html = readFileSync(new URL('fixtures/2014-kab-buton-tengah.html', import.meta.url), 'utf8');
+
+  assert.equal(readBudgetRows(readPage(html), 2014).size, 0);
+});
+
 test('a file that is not whole is not a budget', () => {
   assert.throws(() => readBudget(file(row('Pendapatan Daerah', '', '1', '0'), SPENDING), 2025), /three numbers/);
   // Without its cell, the percentage would become the real income.

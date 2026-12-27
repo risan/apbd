@@ -5,6 +5,8 @@ import { isList, isWorkbook, request, requestBudget } from './portal.js';
 
 const FILE = '<Workbook></Workbook>';
 const PAGE = '<html>Keterangan: Data</html>';
+const EMPTY_PAGE = '<html>Dataset dapat diunduh dalam format excel Keterangan: Data</html>';
+const BROKEN_FILE = '<Workbook><Row></Row><!DOCTYPE html><title>Server Error</title></html>';
 
 // Answers with each of `answers` in turn, and then with the last one. A number is an error of the server.
 function mockPortal(t, answers) {
@@ -47,10 +49,25 @@ test('a page replaces only a file that the portal is known not to have', async (
   assert.match(asked[2], /data\/apbd/);
 });
 
+test('a region has no budget only when its file is broken and its page says so', async (t) => {
+  for (const broken of [500, BROKEN_FILE]) {
+    const asked = mockPortal(t, [broken, broken, EMPTY_PAGE]);
+
+    assert.deepEqual(await requestBudget('2014', '21', '16'), { type: 'html', text: EMPTY_PAGE });
+    assert.equal(asked.length, 3);
+    t.mock.restoreAll();
+  }
+
+  for (const page of [PAGE, '<html>maintenance</html>', 500]) {
+    mockPortal(t, [BROKEN_FILE, BROKEN_FILE, page]);
+    await assert.rejects(requestBudget('2014', '21', '16'));
+    t.mock.restoreAll();
+  }
+});
+
 test('any other problem with a file never leads to a page', async (t) => {
   for (const [answer, year, province] of [
-    [500, '2026', '10'],
-    [500, '2023', '26'],
+    [BROKEN_FILE, '2016', '--'],
     [500, '2016', '--'],
     ['timeout', '2016', '26'],
     [503, '2016', '26'],
