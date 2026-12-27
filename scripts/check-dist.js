@@ -1,5 +1,9 @@
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { strFromU8, unzipSync } from 'fflate';
+import { regionJson, yearJson } from '../src/lib/api.js';
+import { regions, years } from '../src/lib/data.js';
+import { csvOf, FILES } from '../src/lib/downloads.js';
 
 // Cloudflare's free plan allows 20,000 files per deployment and 25 MiB per file.
 const MAX_FILES = 19000;
@@ -43,6 +47,23 @@ for (const notFoundPage of ['404.html', 'en/404.html']) {
   }
 }
 
+// Every download has the numbers of `data/`.
+const zip = unzipSync(readFileSync(path.join(DIST_DIR, 'download/uang-daerah.zip')));
+const downloads = [
+  ...FILES.map((name) => [`csv/${name}.csv`, csvOf(name)]),
+  ...years.map((year) => [`api/years/${year}.json`, JSON.stringify(yearJson(year))]),
+  ...regions.map((region) => [`api/regions/${region.code}.json`, JSON.stringify(regionJson(region))]),
+];
+const wrong = [
+  ...downloads.filter(([file, text]) => readFileSync(path.join(DIST_DIR, file), 'utf8') !== text),
+  ...FILES.filter((name) => strFromU8(zip[`uang-daerah/${name}.csv`] ?? new Uint8Array()) !== csvOf(name)),
+];
+
+if (wrong.length > 0) {
+  console.error(`${wrong.length} downloads do not have the numbers of data/, such as ${[wrong[0]].flat()[0]}.`);
+  process.exit(1);
+}
+
 // Pagepulse counts each page once, without holding up the other scripts, and lists the broken links that lead to a 404 page.
 for (const file of files.filter((name) => name.endsWith('.html'))) {
   const html = readFileSync(file, 'utf8');
@@ -60,11 +81,11 @@ for (const file of files.filter((name) => name.endsWith('.html'))) {
     process.exit(1);
   }
 
-  const downloads =
+  const links =
     html.match(
       /<a\s[^>]*href="\/(?:api|csv|download)\/[^"]+\.(?:csv|json|zip)"[^>]*>|<button[^>]*id="export"[^>]*>/g,
     ) ?? [];
-  const uncounted = downloads.find((link) => !link.includes('data-pagepulse-click="Download data"'));
+  const uncounted = links.find((link) => !link.includes('data-pagepulse-click="Download data"'));
 
   if (uncounted) {
     console.error(`${file} has a download that Pagepulse does not count: ${uncounted}`);

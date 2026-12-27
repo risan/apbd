@@ -33,7 +33,7 @@
   "explain_own": "The share of income from the region’s own taxes, fees and companies. Most of the rest comes from the central government.",
   "explain_capital": "The share of spending on roads, buildings, equipment and other things that last for years.",
   "explain_person": "All spending divided by the population. Regions with few people often look high.",
-  "median_is": "The median is",
+  "median_is": "The median of {year} is",
   "limit_note": "The law sets a limit of 30%, but counts it a little differently. {link}",
   "limit_link": "See how",
   "level_cities": "Cities and regencies",

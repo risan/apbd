@@ -35,7 +35,7 @@ const labels = {
     person: m.explain_person(),
   },
   limitNote: m.limit_note({ link: anchor(localizeHref('/sources/#pegawai', locale), m.limit_link()) }),
-  median: m.median_is(),
+  median: m.median_is({ year: '{year}' }),
   levels: { kota: m.level_cities(), provinsi: m.level_provinces() },
   levelLabel: m.level_label(),
   orders: { high: m.order_high(), low: m.order_low() },

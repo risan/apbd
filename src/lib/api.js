@@ -2,8 +2,7 @@
 import { FIRST_YEAR_PER_PERSON } from './measures.js';
 import { budgetOf, DATE, fieldOf, regions, summaryOf, years } from './data.js';
 
-const round = (value) => (value === null ? null : Number(value.toFixed(4)));
-
+// Not rounded: a rounded share can get another rank or another colour on the map.
 function numbersOf(region, year) {
   const summary = summaryOf(region.code, year);
 
@@ -11,10 +10,10 @@ function numbersOf(region, year) {
     summary && {
       income: summary.income,
       spending: summary.spending,
-      staff_share: round(summary.staffShare),
-      own_share: round(summary.ownShare),
-      capital_share: round(summary.capitalShare),
-      spending_per_person: year >= FIRST_YEAR_PER_PERSON ? Math.round(summary.spending / region.population) : null,
+      staff_share: summary.staffShare,
+      own_share: summary.ownShare,
+      capital_share: summary.capitalShare,
+      spending_per_person: year >= FIRST_YEAR_PER_PERSON ? summary.spending / region.population : null,
     }
   );
 }

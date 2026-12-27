@@ -1,15 +1,29 @@
 import { WRONG_LINES, accountsOf, isOldFormat } from '../src/lib/accounts.js';
 
+// Every budget has these lines.
+const REQUIRED = ['income', 'spending'];
 const HEADER = ['Akun', 'Anggaran', 'Realisasi', 'Persentase'];
 const CELL = /<Data[^>]*>(.*?)<\/Data>/gs;
+const PAGE_ROW = '<tr class="text-left"';
+const NUMBER = /^-?\d+(\.\d+)?(E[+-]?\d+)?$/;
 
-export const readFile = (xml) =>
-  [...xml.matchAll(/<Row>(.*?)<\/Row>/gs)].map(([, row]) => [...row.matchAll(CELL)].map(([, text]) => text.trim()));
+const countOf = (text, part) => text.split(part).length - 1;
+
+export function readFile(xml) {
+  const rows = [...xml.matchAll(/<Row>(.*?)<\/Row>/gs)].map(([, row]) =>
+    [...row.matchAll(CELL)].map(([, text]) => text.trim()),
+  );
+
+  if (!rows.length || rows.length !== countOf(xml, '<Row')) {
+    throw new Error(`The file has ${countOf(xml, '<Row')} rows, and ${rows.length} are readable`);
+  }
+
+  return rows;
+}
 
 // The page of a budget has the same lines in billions, with two decimals: "1.525,34 M" is 1,525,340,000,000.
-export const readPage = (html) => [
-  HEADER,
-  ...[...html.matchAll(/<tr class="text-left"(.*?)<tr\/>/gs)].map(([, row]) =>
+export function readPage(html) {
+  const rows = [...html.matchAll(/<tr class="text-left"(.*?)<tr\/>/gs)].map(([, row]) =>
     [...row.matchAll(/<td[^>]*>([^<]*)<\/td>/g)]
       .map(([, text]) => text.trim())
       .slice(1)
@@ -18,8 +32,14 @@ export const readPage = (html) => [
           ? String(Math.round(Number(text.slice(0, -2).replaceAll('.', '').replace(',', '.')) * 1e9))
           : text,
       ),
-  ),
-];
+  );
+
+  if (!rows.length || rows.length !== countOf(html, PAGE_ROW)) {
+    throw new Error(`The page has ${countOf(html, PAGE_ROW)} rows, and ${rows.length} are readable`);
+  }
+
+  return [HEADER, ...rows];
+}
 
 // Returns account id -> { plan, actual } in rupiah. An empty map means that the ministry has no budget of this region.
 export function readBudget([header, ...rows], year) {
@@ -31,11 +51,12 @@ export function readBudget([header, ...rows], year) {
   const found = new Map();
   let previous = null;
 
-  for (const [name, plan, actual] of rows) {
+  for (const row of rows) {
+    const [name, plan, actual] = row;
     const value = { plan: Number(plan), actual: Number(actual) };
 
-    if (![value.plan, value.actual].every(Number.isFinite)) {
-      throw new Error(`${name} is not a number: ${plan}, ${actual}`);
+    if (row.length !== HEADER.length || !NUMBER.test(plan) || !NUMBER.test(actual)) {
+      throw new Error(`Not a name and three numbers: ${row.join(' | ')}`);
     }
 
     if (WRONG_LINES.includes(name)) {
@@ -62,6 +83,15 @@ export function readBudget([header, ...rows], year) {
 
     found.set(account.id, value);
     previous = account;
+  }
+
+  const missing = accounts.filter(
+    ({ id, parent }) =>
+      (REQUIRED.includes(id) && found.size && !found.has(id)) || (found.has(id) && parent && !found.has(parent)),
+  );
+
+  if (missing.length) {
+    throw new Error(`A total is missing, see ${missing.map(({ id }) => id).join(', ')}`);
   }
 
   // Until 2015 what goes out has a minus.
@@ -102,3 +132,36 @@ export function findGaps(budget, year, tolerance = 1000) {
 
   return gaps;
 }
+
+// The lines where all regions together differ from the national total of the ministry. That total is exact, so only
+// budgets with rounded numbers make a difference.
+export function compareWithNational(budgets, national, year, tolerance) {
+  const differences = [];
+
+  for (const { id } of accountsOf(year)) {
+    for (const field of ['plan', 'actual']) {
+      const ours = budgets.reduce((sum, budget) => sum + (budget.get(id)?.[field] ?? 0), 0);
+      const theirs = national.get(id)?.[field] ?? 0;
+
+      if (Math.abs(ours - theirs) > tolerance) {
+        differences.push(`${id}.${field}: ours ${ours}, theirs ${theirs}`);
+      }
+    }
+  }
+
+  return differences;
+}
+
+// The regions that had a plan or real spending in the saved numbers, and have none now.
+export const lostFrom = (saved, budgets) => [
+  ...new Set(
+    saved
+      .filter(({ account }) => account === 'spending')
+      .filter(({ code, plan, actual }) => {
+        const now = budgets.get(code)?.get('spending');
+
+        return (Number(plan) > 0 && !(now?.plan > 0)) || (Number(actual) > 0 && !(now?.actual > 0));
+      })
+      .map(({ code }) => code),
+  ),
+];

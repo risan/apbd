@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { groupsOf, medianOf, SPENDING, summarize } from './budget.js';
+import { groupsOf, medianOf, ranksOf, SPENDING, summarize } from './budget.js';
 
 const both = (amount) => ({ plan: amount * 2, actual: amount });
 
@@ -44,4 +44,8 @@ test('the median leaves out what is not known', () => {
   assert.equal(medianOf([3, null, 1, 2]), 2);
   assert.equal(medianOf([4, 1, 2, 3]), 2.5);
   assert.equal(medianOf([null]), null);
+});
+
+test('equal values share a rank', () => {
+  assert.deepEqual(ranksOf([9, 5, 5, 1]), [1, 2, 2, 4]);
 });

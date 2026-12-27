@@ -27,7 +27,7 @@ jobs:
         with:
           node-version-file: .node-version
 
-      - run: node --test scrapers/parse.test.js
+      - run: node --test scrapers/*.test.js
       - name: Download and check this year and the one before
         run: |
           year=$(TZ=Asia/Jakarta date +%Y)
@@ -41,15 +41,11 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data
-          if git diff --cached --quiet -- data/budgets; then
-            echo "No data changes."
+          # The date of the data counts too: from April on, the site shows what a region really spent the year before.
+          if git diff --cached --quiet; then
+            echo "No changes."
             exit 0
           fi
           git commit -m "Update budgets $(TZ=Asia/Jakarta date +%Y-%m-%d)"
-          for attempt in 1 2 3; do
-            if git pull --rebase && git push; then
-              exit 0
-            fi
-            sleep 10
-          done
-          exit 1
+          # Without a rebase: together with a newer commit, these numbers are not checked. Then run this again.
+          git push

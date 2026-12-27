@@ -1,10 +1,9 @@
 // Makes the files in `data/` from the files that `download.js` saved in `raw/`. It checks every number that it can: the
 // parts of each budget against its total, and all budgets together against the national total of the ministry.
 import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { parseCsv, toCsv } from '../src/lib/csv.js';
-import { accountsOf } from '../src/lib/accounts.js';
-import { findGaps, readBudget, readFile as readTable, readPage } from './parse.js';
+import { compareWithNational, findGaps, lostFrom, readBudget, readFile as readTable, readPage } from './parse.js';
 
 const ROOT = new URL('../', import.meta.url).pathname;
 const RAW = `${ROOT}raw/`;
@@ -24,8 +23,8 @@ const NAMES_THERE = {
   'Kab. Pangkajene Kepulauan': '73.10',
   'Kab. Maluku Tenggara Barat': '81.03',
 };
-// The national total has 14 digits.
-const NATIONAL_TOLERANCE = 0.000001;
+// Half a rupiah in each of 546 budgets, and some more.
+const NATIONAL_TOLERANCE = 1000;
 
 const regions = parseCsv(await readFile(`${ROOT}data/regions.csv`, 'utf8'));
 const plain = (name) =>
@@ -44,13 +43,10 @@ const readRaw = (file) => readFile(RAW + file, 'utf8');
 
 // The page of a budget, for the few that the portal cannot make a file of, has numbers rounded to 10 million rupiah.
 const ROUNDING = 5_000_000;
-const isRounded = (file) => !existsSync(`${RAW}${file}.xml`);
-
-const readRows = async (file) =>
-  isRounded(file) ? readPage(await readRaw(`${file}.html`)) : readTable(await readRaw(`${file}.xml`));
 
 async function readYear(year) {
   const budgets = new Map();
+  let rounded = 0;
   const files = (await readdir(RAW + year)).filter((file) => /^\d\d\.json$/.test(file));
 
   for (const file of files) {
@@ -69,7 +65,9 @@ async function readYear(year) {
       }
 
       const source = `${year}/${province}.${region}`;
-      const budget = readBudget(await readRows(source), year);
+      const isPage = !existsSync(`${RAW}${source}.xml`);
+      const rows = isPage ? readPage(await readRaw(`${source}.html`)) : readTable(await readRaw(`${source}.xml`));
+      const budget = readBudget(rows, year);
 
       // A regency of the new provinces of Papua can be in the lists of two provinces.
       if (budgets.get(code)?.size && budget.size) {
@@ -80,7 +78,9 @@ async function readYear(year) {
         budgets.set(code, budget);
       }
 
-      const gaps = findGaps(budget, year, isRounded(source) ? ROUNDING * 10 : undefined);
+      rounded += isPage ? 1 : 0;
+
+      const gaps = findGaps(budget, year, isPage ? ROUNDING * 10 : undefined);
 
       if (gaps.length) {
         throw new Error(`${year}: ${name} does not add up: ${JSON.stringify(gaps)}`);
@@ -88,34 +88,41 @@ async function readYear(year) {
     }
   }
 
+  const national = readBudget(readTable(await readRaw(`${year}/${ALL}.${ALL}.xml`)), year);
+  const differences = compareWithNational(
+    [...budgets.values()],
+    national,
+    year,
+    NATIONAL_TOLERANCE + ROUNDING * rounded,
+  );
+
+  if (differences.length) {
+    throw new Error(`${year}: not the national total:\n  ${differences.join('\n  ')}`);
+  }
+
+  // A budget that was there before never disappears, so then the portal has a problem.
+  const file = `${BUDGETS}${year}.csv`;
+  const lost = lostFrom(existsSync(file) ? parseCsv(await readFile(file, 'utf8')) : [], budgets);
+
+  if (lost.length) {
+    throw new Error(`${year}: no budget any more for ${lost.join(', ')}`);
+  }
+
   return budgets;
 }
 
-function compareWithNational(budgets, national, year) {
-  const differences = [];
+const years = (await readdir(RAW)).filter((name) => /^\d{4}$/.test(name)).sort();
+const asked = process.argv.slice(2);
+const checked = [];
 
-  for (const { id } of accountsOf(year)) {
-    for (const field of ['plan', 'actual']) {
-      const ours = [...budgets.values()].reduce((sum, budget) => sum + (budget.get(id)?.[field] ?? 0), 0);
-      const theirs = national.get(id)?.[field] ?? 0;
-
-      if (Math.abs(ours - theirs) > Math.max(ROUNDING * budgets.size, Math.abs(theirs) * NATIONAL_TOLERANCE)) {
-        differences.push(`${id}.${field}: ours ${ours}, theirs ${theirs}, ${((ours / theirs - 1) * 100).toFixed(2)}%`);
-      }
-    }
-  }
-
-  return differences;
+// Nothing is saved before all years are right.
+for (const year of years.filter((name) => !asked.length || asked.includes(name))) {
+  checked.push([year, await readYear(year)]);
 }
 
 await mkdir(BUDGETS, { recursive: true });
 
-const years = (await readdir(RAW)).filter((name) => /^\d{4}$/.test(name)).sort();
-const asked = process.argv.slice(2);
-
-for (const year of years.filter((name) => !asked.length || asked.includes(name))) {
-  const budgets = await readYear(year);
-  const differences = compareWithNational(budgets, readBudget(await readRows(`${year}/${ALL}.${ALL}`), year), year);
+for (const [year, budgets] of checked) {
   const rows = [...budgets]
     .sort(([a], [b]) => (a < b ? -1 : 1))
     .flatMap(([code, budget]) => [...budget].map(([account, { plan, actual }]) => [code, account, plan, actual]));
@@ -126,26 +133,18 @@ for (const year of years.filter((name) => !asked.length || asked.includes(name))
     continue;
   }
 
-  const saved = existsSync(`${BUDGETS}${year}.csv`) ? parseCsv(await readFile(`${BUDGETS}${year}.csv`, 'utf8')) : [];
-  const lost = new Set(saved.map(({ code }) => code).filter((code) => !budgets.get(code)?.size));
-
-  // A budget that was there before never disappears, so then the portal has a problem.
-  if (lost.size) {
-    throw new Error(`${year}: no budget any more for ${[...lost].join(', ')}`);
-  }
-
-  const without = regions.filter(({ code }) => !budgets.get(code)?.size);
+  const without = regions.filter(({ code }) => !budgets.get(code)?.size).map(({ name }) => name);
 
   await writeFile(`${BUDGETS}${year}.csv`, toCsv(['code', 'account', 'plan', 'actual'], rows));
-  console.log(
-    `${year}: ${regions.length - without.length} budgets, none of ${without.map(({ name }) => name).join(', ')}`,
-  );
-
-  for (const difference of differences) {
-    console.log(`  ${difference}`);
-  }
+  console.log(`${year}: ${regions.length - without.length} budgets, none of: ${without.join(', ') || '-'}`);
 }
 
-const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date());
+// The numbers are as old as the download of the last two years, the only ones that still change.
+const recent = years.slice(-2);
 
-await writeFile(`${ROOT}data/updated.json`, `${JSON.stringify({ date: today })}\n`);
+if (recent.every((year) => checked.some(([name]) => name === year))) {
+  const times = await Promise.all(recent.map(async (year) => (await stat(`${RAW}${year}/provinces.json`)).mtime));
+  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(Math.min(...times));
+
+  await writeFile(`${ROOT}data/updated.json`, `${JSON.stringify({ date })}\n`);
+}

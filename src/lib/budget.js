@@ -46,6 +46,9 @@ export function summarize(budget, field) {
   };
 }
 
+// The place of each value in a sorted list. Equal values share a place, and the next one skips it: 1, 2, 2, 4.
+export const ranksOf = (sorted) => sorted.map((value) => sorted.indexOf(value) + 1);
+
 export function medianOf(values) {
   const sorted = values.filter((value) => value !== null).sort((a, b) => a - b);
   const middle = sorted.length / 2;

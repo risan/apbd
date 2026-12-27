@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { yearJson } from './api.js';
-import { budgetOf, LAST_FULL_YEAR, regions, summaryOf, years } from './data.js';
+import { ranksOf } from './budget.js';
+import { budgetOf, isProvince, LAST_FULL_YEAR, lastFullYear, regions, summaryOf, years } from './data.js';
 import { localizeHref } from './i18n.js';
 
 test('every region has its own address, in both languages', () => {
@@ -36,7 +37,7 @@ test('the years have no holes, and the last full one has every region', () => {
     years.map((_, index) => 2011 + index),
   );
   assert.deepEqual(
-    regions.filter(({ code }) => !summaryOf(code, LAST_FULL_YEAR)).map(({ name }) => name),
+    regions.filter(({ code }) => !budgetOf(code, LAST_FULL_YEAR)).map(({ name }) => name),
     [],
   );
 });
@@ -56,10 +57,46 @@ test('the shares are possible', () => {
 });
 
 test('the JSON of a year has the numbers of the source', () => {
-  const bandung = yearJson(2025).regions['32.04'];
+  for (const [year, field] of [
+    [2016, 'actual'],
+    [years.at(-1), years.at(-1) > LAST_FULL_YEAR ? 'plan' : 'actual'],
+  ]) {
+    const json = yearJson(year);
+    const bandung = json.regions['32.04'];
+    const spending = budgetOf('32.04', year).get('spending')[field];
 
-  assert.equal(bandung.spending, budgetOf('32.04', 2025).get('spending').actual);
-  assert.equal(bandung.staff_share, 0.3744);
+    assert.equal(json.numbers, field);
+    assert.equal(bandung.spending, spending);
+    assert.equal(bandung.staff_share, budgetOf('32.04', year).get('staff')[field] / spending);
+  }
+});
+
+test('a year is final from April of the next one', () => {
+  assert.equal(lastFullYear('2026-03-31'), 2024);
+  assert.equal(lastFullYear('2026-04-01'), 2025);
+});
+
+// The list ranks the numbers of the JSON, and the page of a region ranks the summaries.
+test('the list and the page of a region give it the same rank', () => {
+  const cities = regions.filter((region) => !isProvince(region));
+  const json = yearJson(LAST_FULL_YEAR).regions;
+
+  for (const [short, long] of [
+    ['staff_share', 'staffShare'],
+    ['own_share', 'ownShare'],
+    ['capital_share', 'capitalShare'],
+  ]) {
+    const known = cities.filter(({ code }) => json[code]);
+    const sorted = known.map(({ code }) => json[code][short]).sort((a, b) => b - a);
+    const ranks = ranksOf(sorted);
+
+    for (const { code, name } of known) {
+      const mine = summaryOf(code, LAST_FULL_YEAR)[long];
+      const higher = known.filter((other) => summaryOf(other.code, LAST_FULL_YEAR)[long] > mine).length;
+
+      assert.equal(ranks[sorted.indexOf(json[code][short])], higher + 1, `${name} ${short}`);
+    }
+  }
 });
 
 test('a report with almost no staff pay is not complete', () => {

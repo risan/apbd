@@ -1,7 +1,7 @@
 <script setup>
 import { computed, nextTick, onMounted, ref, shallowRef, watch } from 'vue';
 import { formatRupiah, formatShare } from '../lib/format.js';
-import { medianOf } from '../lib/budget.js';
+import { medianOf, ranksOf } from '../lib/budget.js';
 import { rampColor, rampColors } from '../lib/map-colors.js';
 import { MEASURES, measuresOf } from '../lib/measures.js';
 import { tipSides, useMap } from '../lib/use-map.js';
@@ -28,7 +28,8 @@ const selected = ref('');
 const search = ref('');
 const numbers = shallowRef(first);
 const borders = shallowRef({});
-const failed = ref(null);
+// `year:2019` or `borders:kota`, for each file that did not load.
+const failures = ref([]);
 const hovered = ref(null);
 const canvas = ref(null);
 const list = ref(null);
@@ -45,6 +46,12 @@ const measureOptions = computed(() => optionsOf(measuresOf(Number(year.value)), 
 const config = computed(() => MEASURES[measure.value]);
 const limits = computed(() => config.value.limits[level.value]);
 const format = (value) => (value === null ? '–' : config.value.format(value, locale));
+const yearFile = computed(() => `year:${year.value}`);
+const bordersFile = computed(() => `borders:${level.value}`);
+// Until the chosen year is here, the page still has the numbers of another one.
+const isCurrent = computed(() => String(numbers.value.year) === year.value);
+const yearFailed = computed(() => !isCurrent.value && failures.value.includes(yearFile.value));
+const bordersFailed = computed(() => !borders.value[level.value] && failures.value.includes(bordersFile.value));
 const isPlan = computed(() => numbers.value.numbers === 'plan');
 const inLevel = ({ code }) => code.includes('.') === (level.value === 'kota');
 
@@ -52,16 +59,17 @@ const inLevel = ({ code }) => code.includes('.') === (level.value === 'kota');
 const ranked = computed(() => {
   const sign = order.value === 'high' ? -1 : 1;
   const all = regions.filter(inLevel).map((region) => {
-    const facts = numbers.value.regions[region.code];
+    const facts = yearFailed.value ? null : numbers.value.regions[region.code];
 
     return { ...region, facts, value: facts?.[config.value.field] ?? null };
   });
-  const known = all
-    .filter(({ value }) => value !== null)
-    .sort((a, b) => sign * (a.value - b.value))
-    .map((region, index) => ({ ...region, rank: index + 1 }));
+  const known = all.filter(({ value }) => value !== null).sort((a, b) => sign * (a.value - b.value));
+  const ranks = ranksOf(known.map(({ value }) => value));
 
-  return [...known, ...all.filter(({ value }) => value === null)];
+  return [
+    ...known.map((region, index) => ({ ...region, rank: ranks[index] })),
+    ...all.filter(({ value }) => value === null),
+  ];
 });
 const rows = computed(() => {
   const words = search.value.toLowerCase().split(/\s+/).filter(Boolean);
@@ -123,17 +131,32 @@ async function loadYear() {
   }
 }
 
-// Tries again what failed.
-async function run(load) {
-  failed.value = null;
+async function run(file, load) {
+  failures.value = failures.value.filter((name) => name !== file);
 
   try {
     await load();
   } catch (error) {
     console.warn(error);
-    failed.value = load;
+    failures.value = [...failures.value, file];
   }
 }
+
+const getBorders = () => run(bordersFile.value, loadBorders);
+const getYear = () => run(yearFile.value, loadYear);
+
+function retry() {
+  if (yearFailed.value) {
+    getYear();
+  }
+
+  if (bordersFailed.value) {
+    getBorders();
+  }
+}
+
+// The parts of Jakarta have no budget of their own.
+const target = computed(() => ranked.value.find(({ code }) => code === hovered.value?.code));
 
 function hoverMap(code, point) {
   if (!code) {
@@ -142,20 +165,17 @@ function hoverMap(code, point) {
     return;
   }
 
-  // The parts of Jakarta have no budget of their own.
-  const target = ranked.value.find((region) => region.code === code) ?? null;
-
-  hovered.value = { target, sides: tipSides(point, canvas.value), x: point.x, y: point.y };
+  hovered.value = { code, sides: tipSides(point, canvas.value), x: point.x, y: point.y };
 }
 
 function pick(code) {
   hovered.value = null;
 
-  const target = ranked.value.find((region) => region.code === code);
+  const isKnown = ranked.value.some((region) => region.code === code);
 
-  selected.value = target ? code : '';
+  selected.value = isKnown ? code : '';
 
-  if (target && !rows.value.some((region) => region.code === code)) {
+  if (isKnown && !rows.value.some((region) => region.code === code)) {
     search.value = '';
   }
 }
@@ -164,6 +184,7 @@ useUrlState({
   tahun: { state: year, allowed: () => years.map(String), initial: () => String(first.year) },
   tingkat: { state: level, allowed: () => Object.keys(BORDERS), initial: () => 'kota' },
   lihat: { state: measure, allowed: () => measuresOf(Number(year.value)), initial: () => 'staff' },
+  urutan: { state: order, allowed: () => ['high', 'low'], initial: () => 'high' },
   daerah: { state: selected, allowed: () => regions.filter(inLevel).map(({ code }) => code), initial: () => '' },
 });
 watch(level, () => {
@@ -171,21 +192,31 @@ watch(level, () => {
     selected.value = '';
   }
 
-  run(loadBorders);
+  getBorders();
 });
 watch(year, () => {
   if (!measuresOf(Number(year.value)).includes(measure.value)) {
     measure.value = 'staff';
   }
 
-  run(loadYear);
+  getYear();
 });
-// A region that the reader chose on the map can be far down in the list.
-watch(selected, async () => {
+// A region that the reader chose on the map can be far down in the list. Its place is known when its year is here.
+let mustScroll = false;
+
+watch(selected, () => {
+  mustScroll = true;
+});
+watch([selected, numbers], async () => {
+  if (!mustScroll || !isCurrent.value) {
+    return;
+  }
+
+  mustScroll = false;
   await nextTick();
-  list.value.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+  list.value?.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
 });
-onMounted(() => run(loadBorders));
+onMounted(getBorders);
 </script>
 
 <template>
@@ -207,15 +238,16 @@ onMounted(() => run(loadBorders));
         :class="['map-tip', hovered.sides]"
         :style="{ left: `${hovered.x}px`, top: `${hovered.y}px` }"
       >
-        <template v-if="hovered.target">
-          <span>{{ hovered.target.name }}</span>
-          <strong>{{ format(hovered.target.value) }}</strong>
-          <span>{{ hovered.target.value === null ? labels.noData : labels.measures[measure] }}</span>
+        <template v-if="target">
+          <span>{{ target.name }}</span>
+          <strong>{{ format(target.value) }}</strong>
+          <span v-if="!yearFailed">{{ target.value === null ? labels.noData : labels.measures[measure] }}</span>
         </template>
         <span v-else>{{ labels.jakarta }}</span>
       </div>
       <div class="map-legend">
-        <p>{{ labels.legends[measure] }}, {{ numbers.year }}{{ isPlan ? ` (${labels.plan})` : '' }}</p>
+        <p v-if="yearFailed">{{ labels.legends[measure] }}</p>
+        <p v-else>{{ labels.legends[measure] }}, {{ numbers.year }}{{ isPlan ? ` (${labels.plan})` : '' }}</p>
         <ol>
           <li v-for="step in legend" :key="step.color">
             <span class="swatch" :style="{ background: step.color }"></span>{{ step.text }}
@@ -228,22 +260,23 @@ onMounted(() => run(loadBorders));
         <h1 class="page-title">{{ labels.title }}</h1>
         <p class="lede">{{ labels.lede }}</p>
       </div>
-      <p v-if="failed" role="alert">
-        {{ labels.failed }} <button class="btn" type="button" @click="run(failed)">{{ labels.retry }}</button>
+      <p v-if="yearFailed || bordersFailed" role="alert">
+        {{ labels.failed }} <button class="btn" type="button" @click="retry">{{ labels.retry }}</button>
       </p>
       <SegFilter v-model="level" :options="optionsOf(Object.keys(BORDERS), labels.levels)" :label="labels.levelLabel" />
       <p class="explain">
         {{ labels.explain[measure] }}
-        <strong>{{ labels.median }} {{ format(median) }}.</strong>
+        <strong v-if="!yearFailed">{{ labels.median.replaceAll('{year}', numbers.year) }} {{ format(median) }}.</strong>
       </p>
       <p v-if="measure === 'staff'" class="muted small" v-html="labels.limitNote"></p>
-      <p v-if="isPlan" class="notice">{{ labels.planNote.replaceAll('{year}', numbers.year) }}</p>
+      <p v-if="isPlan && !yearFailed" class="notice">{{ labels.planNote.replaceAll('{year}', numbers.year) }}</p>
       <div class="list-tools">
         <input v-model="search" type="search" :placeholder="labels.search" :aria-label="labels.search" />
         <SegFilter v-model="order" :options="optionsOf(['high', 'low'], labels.orders)" :label="labels.orderLabel" />
       </div>
-      <p v-if="!rows.length" role="status">{{ labels.noMatches }}</p>
-      <ol v-else ref="list" class="food-list region-list">
+      <template v-if="yearFailed" />
+      <p v-else-if="!rows.length" role="status">{{ labels.noMatches }}</p>
+      <ol v-else ref="list" class="food-list region-list" :aria-busy="!isCurrent">
         <li v-for="region in rows" :key="region.code" :class="{ 'is-selected': region.code === selected }">
           <button
             type="button"
@@ -314,6 +347,9 @@ onMounted(() => run(loadBorders));
     flex: none;
     width: 100%;
   }
+}
+.region-list[aria-busy='true'] {
+  opacity: 0.5;
 }
 .region-list > li {
   flex-wrap: wrap;

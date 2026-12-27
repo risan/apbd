@@ -43,6 +43,87 @@ test('a year that does not load can be tried again', async ({ page }) => {
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
+test('a year that fails never shows the numbers of another year', async ({ page }) => {
+  await page.route('**/api/years/2019.json', (route) => route.fulfill({ status: 500 }));
+  await page.goto('/');
+  await expect(page.locator('.region-list > li')).toHaveCount(508);
+
+  await page.getByLabel('Tahun').selectOption('2019');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('.region-list')).toHaveCount(0);
+  await expect(page.locator('.map-legend')).not.toContainText('2025');
+
+  // Other borders load well, but the year is still not here.
+  await page.getByRole('button', { name: 'Provinsi', exact: true }).click();
+  await expect(page).toHaveURL(/tingkat=provinsi/);
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('.region-list')).toHaveCount(0);
+
+  await page.getByLabel('Tahun').selectOption('2025');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await expect(page.locator('.region-list > li')).toHaveCount(38);
+});
+
+test('a slow year that fails late does not touch the year after it', async ({ page }) => {
+  let fail;
+  const held = new Promise((resolve) => {
+    fail = resolve;
+  });
+
+  await page.route('**/api/years/2019.json', async (route) => {
+    await held;
+    await route.fulfill({ status: 500 });
+  });
+  await page.goto('/');
+  await page.getByLabel('Tahun').selectOption('2019');
+  await expect(page.locator('.region-list')).toHaveAttribute('aria-busy', 'true');
+  await page.getByLabel('Tahun').selectOption('2015');
+  await expect(page.locator('.map-legend')).toContainText('2015');
+
+  const late = page.waitForResponse('**/api/years/2019.json');
+
+  fail();
+  await late;
+  await expect(page.locator('.region-list')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('.map-legend')).toContainText('2015');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('the lowest first stays in the link and in the other language', async ({ page }) => {
+  await page.goto('/?lihat=own');
+
+  const first = page.locator('.region-list > li').first();
+  const highest = await first.locator('span').nth(1).textContent();
+
+  await page.getByRole('button', { name: 'Terendah' }).click();
+  await expect(page).toHaveURL(/urutan=low/);
+  await expect(first).not.toContainText(highest);
+
+  const lowest = await first.locator('span').nth(1).textContent();
+
+  await page.getByRole('link', { name: 'EN', exact: true }).click();
+  await expect(page).toHaveURL(/\/en\/\?.*urutan=low/);
+  await expect(first).toContainText(lowest);
+});
+
+test('a choice can go away while the search finds nothing', async ({ page }) => {
+  const errors = [];
+
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto('/?daerah=32.04');
+  await page.getByRole('searchbox').fill('xyz');
+  await expect(page.getByRole('status')).toBeVisible();
+  await page.getByRole('button', { name: 'Provinsi', exact: true }).click();
+  await expect(page).not.toHaveURL(/daerah=/);
+  expect(errors).toEqual([]);
+});
+
+test('a link to an old year scrolls to its region', async ({ page }) => {
+  await page.goto('/?tahun=2015&daerah=32.04');
+  await expect(page.locator('.map-legend')).toContainText('2015');
+  await expect(page.locator('.is-selected')).toBeInViewport();
+});
+
 test('no page is wider than a phone', async ({ page }) => {
   await page.setViewportSize(PHONE);
 

@@ -47,7 +47,8 @@ const budgets = new Map(
 // report December late, so a year counts from April of the next one.
 const FINAL_MONTH = '04';
 
-export const LAST_FULL_YEAR = years.findLast((year) => DATE >= `${year + 1}-${FINAL_MONTH}`);
+export const lastFullYear = (date) => years.findLast((year) => date >= `${year + 1}-${FINAL_MONTH}`);
+export const LAST_FULL_YEAR = lastFullYear(DATE);
 export const fieldOf = (year) => (year <= LAST_FULL_YEAR ? 'actual' : 'plan');
 
 export const budgetOf = (code, year) => budgets.get(year).get(code) ?? null;

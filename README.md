@@ -40,7 +40,7 @@ The columns of the CSV of a year:
 
 ## How We Check It
 
-`scrapers/build.js` stops at a line that it does not know, at a budget whose parts do not add up to its total, and when a budget that was there before is gone. It also compares the sum of all regions with the national total of the ministry.
+`scrapers/build.js` saves nothing when a file has a line that it does not know or an empty cell, when the parts of a budget do not add up to its total, when all regions together are not the national total of the ministry, or when a budget that was there before is gone.
 
 ## Run Locally
 
@@ -58,11 +58,12 @@ npm run dev
 A workflow does this every Sunday for this year and the one before. By hand:
 
 ```sh
+rm -r raw/2025 raw/2026
 node scrapers/download.js 2025 2026
 node scrapers/build.js 2025 2026
 ```
 
-The first command saves the files of the portal in `raw/`, about 550 for a year. It asks for two at a time, because the portal is small and slow: all years take two hours or more.
+The second command saves the files of the portal in `raw/`, about 550 for a year. A run that stopped goes on where it was, because it asks only for the files that are not there. It asks for two at a time, because the portal is small and slow: all years take two hours or more.
 
 `data/regions.csv` and `data/borders/` come from [Wilayah ID](https://github.com/risan/wilayah-id).
 

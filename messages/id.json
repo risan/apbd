@@ -33,7 +33,7 @@
   "explain_own": "Bagian pendapatan dari pajak, retribusi, dan usaha daerah sendiri (PAD). Sisanya kebanyakan dari pemerintah pusat.",
   "explain_capital": "Bagian belanja untuk jalan, gedung, alat, dan aset lain yang dipakai bertahun-tahun.",
   "explain_person": "Seluruh belanja dibagi jumlah penduduk. Daerah berpenduduk sedikit sering tampak tinggi.",
-  "median_is": "Nilai tengah:",
+  "median_is": "Nilai tengah {year}:",
   "limit_note": "Undang-undang memberi batas 30%, tetapi hitungannya sedikit berbeda. {link}",
   "limit_link": "Lihat penjelasannya",
   "level_cities": "Kabupaten dan kota",
