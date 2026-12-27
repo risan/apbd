@@ -141,6 +141,24 @@ test('a link to an old year scrolls to its region', async ({ page }) => {
   await expect(page.locator('.is-selected')).toBeInViewport();
 });
 
+test('on a phone, a link to a region shows the map, and a tap on the map shows the region', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+
+  for (const path of ['/?daerah=32.03', '/?daerah=32.03&tahun=2015']) {
+    await open(page, path);
+    await expect(page.locator('.is-selected')).toContainText('Kab. Cianjur');
+    await expect(page.locator('.region-list')).toHaveAttribute('aria-busy', 'false');
+    await expect(page.locator('.map-card')).toBeInViewport();
+  }
+
+  // Kalimantan, when its borders are there.
+  await expect(async () => {
+    await page.locator('.map-canvas canvas').click({ position: { x: 150, y: 216 }, timeout: 1000 });
+    await expect(page.locator('.is-selected')).toContainText('Kalimantan', { timeout: 1000 });
+  }).toPass();
+  await expect(page.locator('.is-selected')).toBeInViewport();
+});
+
 test('no page is wider than a phone', async ({ page }) => {
   await page.setViewportSize(PHONE);
 

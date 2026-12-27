@@ -187,6 +187,8 @@ function pick(code) {
   if (isKnown && !rows.value.some((region) => region.code === code)) {
     search.value = '';
   }
+
+  showSelected();
 }
 
 useUrlState({
@@ -213,17 +215,27 @@ watch(year, () => {
 // A region that the reader chose on the map can be far down in the list. Its place is known when its year is here.
 let mustScroll = false;
 
-watch(selected, () => {
-  mustScroll = true;
-});
-watch([selected, numbers], async () => {
-  if (!mustScroll || !isCurrent.value) {
+async function showSelected() {
+  mustScroll = !isCurrent.value;
+
+  if (mustScroll) {
     return;
   }
 
-  mustScroll = false;
   await nextTick();
   list.value?.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+}
+
+// On a phone the list is below the map, so this would hide the map that a link opened.
+watch(selected, () => {
+  if (!window.matchMedia('(max-width: 759px)').matches) {
+    showSelected();
+  }
+});
+watch(numbers, () => {
+  if (mustScroll) {
+    showSelected();
+  }
 });
 onMounted(getBorders);
 </script>
