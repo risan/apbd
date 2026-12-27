@@ -30,6 +30,14 @@ export function groupsOf(budget, total, groups, field) {
 
 const share = (part, whole) => (whole > 0 ? part / whole : null);
 
+// The groups with their share of the total.
+export const partsOf = (budget, total, groups, field) =>
+  groupsOf(budget, total, groups, field).map(({ id, amount }) => ({
+    id,
+    amount,
+    share: share(amount, amountOf(budget, total, field)),
+  }));
+
 // The numbers of one region in one year. `field` is `actual` for a year that is over, and `plan` for this year.
 export function summarize(budget, field) {
   const income = amountOf(budget, 'income', field);

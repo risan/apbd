@@ -1,7 +1,7 @@
 // The regions and their budgets, at build time.
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
-import { summarize } from './budget.js';
+import { INCOME, medianOf, partsOf, SPENDING, summarize } from './budget.js';
 import { balanceGapOf, isPreliminary, problemOfPlan, problemsOfActual } from './checks.js';
 import { parseCsv } from './csv.js';
 
@@ -106,3 +106,29 @@ export const newestYearOf = (code) => finalYears.findLast((year) => summaryOf(co
 // Provinces have other tasks than cities and regencies, so each is compared only with its own kind.
 export const isProvince = ({ type }) => type === 'provinsi';
 export const peersOf = (region) => regions.filter((other) => isProvince(other) === isProvince(region));
+
+// What is usual for provinces, or for cities and regencies: the median of each part, and of the amounts per person.
+export function typicalOf(level, year) {
+  const field = fieldOf(year);
+  const known = regions.filter(
+    (region) => isProvince(region) === (level === 'provinsi') && summaryOf(region.code, year),
+  );
+  const all = known.map(({ code, population }) => {
+    const budget = budgetOf(code, year);
+    const { income, spending } = summaryOf(code, year);
+
+    return {
+      income: income / population,
+      spending: spending / population,
+      parts: [...partsOf(budget, 'income', INCOME, field), ...partsOf(budget, 'spending', SPENDING, field)],
+    };
+  });
+
+  return {
+    income: medianOf(all.map(({ income }) => income)),
+    spending: medianOf(all.map(({ spending }) => spending)),
+    parts: Object.fromEntries(
+      all[0].parts.map(({ id }, index) => [id, medianOf(all.map(({ parts }) => parts[index].share))]),
+    ),
+  };
+}

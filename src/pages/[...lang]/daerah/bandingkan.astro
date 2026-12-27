@@ -1,0 +1,74 @@
+---
+import Base from '../../../layouts/Base.astro';
+import RegionComparison from '../../../components/RegionComparison.vue';
+import { isProvince, LAST_FULL_YEAR, regions, typicalOf, years } from '../../../lib/data.js';
+import { localePaths, localizeHref } from '../../../lib/i18n.js';
+import { incomeTexts, spendingTexts } from '../../../lib/labels.js';
+import * as m from '../../../paraglide/messages.js';
+
+export const getStaticPaths = () => localePaths();
+
+const locale = Astro.currentLocale ?? 'id';
+const typical = Object.fromEntries(
+  ['kota', 'provinsi'].map((level) => [level, Object.fromEntries(years.map((year) => [year, typicalOf(level, year)]))]),
+);
+const list = regions.map((region) => ({
+  code: region.code,
+  name: region.name,
+  province: isProvince(region) ? undefined : region.province,
+  href: localizeHref(`/daerah/${region.slug}/`, locale),
+}));
+const names = { first: '{first}', second: '{second}' };
+const shares = { year: '{year}', one: '{one}', other: '{other}' };
+const labels = {
+  locale,
+  levels: [
+    { value: 'kota', label: m.level_cities() },
+    { value: 'provinsi', label: m.level_provinces() },
+  ],
+  levelLabel: m.level_label(),
+  first: m.versus_first(),
+  second: m.versus_second(),
+  search: m.search_region(),
+  noMatches: m.no_matches(),
+  staff: m.versus_staff({ ...names, ...shares }),
+  staffPlan: m.versus_staff_plan({ ...names, ...shares }),
+  person: {
+    more: m.versus_person_more({ ...names, share: '{share}' }),
+    less: m.versus_person_less({ ...names, share: '{share}' }),
+    same: m.versus_person_same(names),
+  },
+  choose: m.versus_choose(),
+  loading: m.versus_loading(),
+  none: m.versus_none(),
+  late: m.versus_late({ names: '{names}', wanted: '{wanted}', year: '{year}' }),
+  and: m.versus_and(),
+  jakarta: m.versus_jakarta(),
+  plan: m.plan(),
+  planNote: m.plan_note({ year: '{year}' }),
+  preliminary: m.preliminary(),
+  preliminaryNote: m.preliminary_note({ year: '{year}' }),
+  failed: m.load_failed(),
+  retry: m.retry(),
+  year: m.year(),
+  number: m.versus_number(),
+  others: m.others(),
+  othersNote: { kota: m.others_note({ kind: m.kind_cities() }), provinsi: m.others_note({ kind: m.kind_provinces() }) },
+  perPerson: m.measure_person(),
+  people: m.source_people_title(),
+  peopleNote: m.versus_people_note(),
+  income: m.income(),
+  spending: m.spending(),
+  total: m.versus_total(),
+  incomeTitle: m.income_title({ year: '{year}' }),
+  spendingTitle: m.spending_title({ year: '{year}' }),
+  parts: { ...incomeTexts(), ...spendingTexts() },
+  open: m.open_page(),
+};
+---
+
+<Base title={m.versus_title()} description={m.versus_lede()} section="regions">
+  <h1 class="page-title">{m.versus_title()}</h1>
+  <p class="lede">{m.versus_lede()}</p>
+  <RegionComparison client:load regions={list} years={years} lastYear={LAST_FULL_YEAR} typical={typical} labels={labels} />
+</Base>
