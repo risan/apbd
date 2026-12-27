@@ -2,6 +2,7 @@
 import Base from '../../../layouts/Base.astro';
 import { isProvince, regions } from '../../../lib/data.js';
 import { localePaths, localizeHref } from '../../../lib/i18n.js';
+import { icon } from '../../../lib/icons.js';
 import * as m from '../../../paraglide/messages.js';
 
 export const getStaticPaths = () => localePaths();
@@ -13,6 +14,7 @@ const hrefOf = ({ slug }) => localizeHref(`/daerah/${slug}/`, locale);
 <Base title={m.regions_title()} description={m.regions_lede()} section="regions">
   <h1 class="page-title">{m.regions_title()}</h1>
   <p class="lede">{m.regions_lede()}</p>
+  <p class="actions"><a class="btn" href={localizeHref('/daerah/bandingkan/', locale)}><Fragment set:html={icon('scale', { size: 15 })} />{m.versus_title()}</a></p>
   <div class="provinces">
     {regions.filter(isProvince).map((province) => (
       <section>

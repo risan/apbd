@@ -2,10 +2,11 @@
 import Base from '../../../layouts/Base.astro';
 import Groups from '../../../components/Groups.astro';
 import { accountsOf } from '../../../lib/accounts.js';
-import { groupsOf, INCOME, medianOf, SPENDING } from '../../../lib/budget.js';
-import { budgetOf, fieldOf, isPreliminaryYear, isProvince, LAST_FULL_YEAR, newestYearOf, peersOf, problemOf, regions, summaryOf, years } from '../../../lib/data.js';
+import { INCOME, partsOf, SPENDING } from '../../../lib/budget.js';
+import { budgetOf, fieldOf, isPreliminaryYear, isProvince, LAST_FULL_YEAR, newestYearOf, peersOf, problemOf, regions, summaryOf, typicalOf, years } from '../../../lib/data.js';
 import { formatNumber, formatRupiah, formatShare } from '../../../lib/format.js';
 import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
+import { incomeTexts, spendingTexts } from '../../../lib/labels.js';
 import { icon } from '../../../lib/icons.js';
 import * as m from '../../../paraglide/messages.js';
 
@@ -22,28 +23,18 @@ const mapQuery = new URLSearchParams({
   ...(isProvince(region) && { tingkat: 'provinsi' }),
   daerah: code,
 });
+const versusQuery = new URLSearchParams({ ...(isProvince(region) && { tingkat: 'provinsi' }), daerah: code });
 const isLate = summary && problemOf(code, LAST_FULL_YEAR);
 // A share of a plan that looks wrong says nothing.
 const isPlanGood = !problemOf(code, year, 'plan');
 const peers = peersOf(region);
 const peerNumbers = peers.map((peer) => summaryOf(peer.code, year)).filter(Boolean);
-const peerBudgets = peers.filter((peer) => summaryOf(peer.code, year)).map((peer) => budgetOf(peer.code, year));
 const rankOf = (field) => peerNumbers.filter((other) => other[field] > summary[field]).length + 1;
 const kind = isProvince(region) ? m.kind_provinces() : m.kind_cities();
 
-function partsOf(total, groups) {
-  const sharesOf = (budget) => {
-    const parts = groupsOf(budget, total, groups, 'actual');
-
-    return parts.map(({ id, amount }) => ({ id, amount, share: amount / budget.get(total).actual }));
-  };
-  const ofPeers = peerBudgets.filter((budget) => budget.get(total)?.actual > 0).map(sharesOf);
-
-  return sharesOf(budgetOf(code, year)).map((part, index) => ({
-    ...part,
-    median: medianOf(ofPeers.map((parts) => parts[index].share)),
-  }));
-}
+const typical = typicalOf(isProvince(region) ? 'provinsi' : 'kota', year);
+const groupsWithTypical = (total, groups) =>
+  partsOf(budgetOf(code, year), total, groups, 'actual').map((part) => ({ ...part, median: typical.parts[part.id] }));
 
 const history = years.toReversed().map((item) => ({
   year: item,
@@ -79,19 +70,6 @@ const figures = summary && [
     m.rank({ rank: rankOf(field), count: peerNumbers.length, kind }),
   ]),
 ];
-const incomeTexts = {
-  central: [m.group_central(), m.hint_central()],
-  taxes: [m.group_taxes(), m.hint_taxes()],
-  own: [m.group_own(), m.hint_own()],
-  'income-rest': [m.group_rest(), m.hint_income_rest()],
-};
-const spendingTexts = {
-  staff: [m.group_staff(), m.hint_staff()],
-  goods: [m.group_goods(), m.hint_goods()],
-  capital: [m.group_capital(), m.hint_capital()],
-  transfers: [m.group_transfers(), m.hint_transfers()],
-  'spending-rest': [m.group_rest(), m.hint_spending_rest()],
-};
 const intro = isProvince(region)
   ? m.region_intro_province({ link: anchor(`https://wilayah.risanb.com/kode/${code}/`, name), population: formatNumber(population, locale) })
   : m.region_intro({
@@ -110,6 +88,7 @@ const intro = isProvince(region)
   <p class="actions">
     <a class="btn" href={localizeHref(`/?${mapQuery}`, locale)}><Fragment set:html={icon('map-pin', { size: 15 })} />{m.view_map()}</a>
     <a class="btn" href={`/api/regions/${code}.json`} data-pagepulse-click="Download data"><Fragment set:html={icon('download', { size: 15 })} />JSON</a>
+    <a class="btn" href={localizeHref(`/daerah/bandingkan/?${versusQuery}`, locale)}><Fragment set:html={icon('scale', { size: 15 })} />{m.versus_region()}</a>
   </p>
   {summary && (
     <Fragment>
@@ -124,11 +103,11 @@ const intro = isProvince(region)
       <div class="halves">
         <section>
           <h2>{m.income_title({ year })}</h2>
-          <Groups groups={partsOf('income', INCOME)} texts={incomeTexts} column={m.source()} />
+          <Groups groups={groupsWithTypical('income', INCOME)} texts={incomeTexts()} column={m.source()} />
         </section>
         <section>
           <h2>{m.spending_title({ year })}</h2>
-          <Groups groups={partsOf('spending', SPENDING)} texts={spendingTexts} column={m.used_for()} />
+          <Groups groups={groupsWithTypical('spending', SPENDING)} texts={spendingTexts()} column={m.used_for()} />
         </section>
       </div>
       <p class="muted small note">{m.others_note({ kind })}</p>
