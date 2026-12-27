@@ -1,0 +1,10 @@
+raw/
+node_modules
+dist/
+.astro/
+.wrangler/
+.cloudflare/
+src/paraglide/
+test-results/
+.claude/worktrees/
+*.tmp
