@@ -1,0 +1,49 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { FIRST_YEAR_PER_PERSON } from '../../../lib/measures.js';
+import { checkedReports, doubtful, isPreliminaryYear, LAST_FULL_YEAR, uncheckedBalances, years } from '../../../lib/data.js';
+import { formatNumber } from '../../../lib/format.js';
+import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
+import * as m from '../../../paraglide/messages.js';
+
+export const getStaticPaths = () => localePaths();
+
+const locale = Astro.currentLocale ?? 'id';
+
+const portal = anchor('https://djpk.kemenkeu.go.id/portal/data/apbd', 'Portal Data SIKD');
+const terms = anchor('https://djpk.kemenkeu.go.id/?page_id=7043', m.terms_link());
+const wilayah = anchor('https://wilayah.risanb.com/', 'Wilayah ID');
+const law = anchor('https://peraturan.bpk.go.id/Details/195696/uu-no-1-tahun-2022', m.law_link());
+const news = anchor('https://news.ddtc.co.id/berita/nasional/1821458/ruu-apbn-2027-muat-pasal-yang-merelaksasi-batas-belanja-pegawai-pemda', 'DDTCNews');
+---
+
+<Base title={m.sources_title()} description={m.sources_lede()} section="sources">
+  <h1 class="page-title">{m.sources_title()}</h1>
+  <p class="lede">{m.sources_lede()}</p>
+  <div class="prose">
+    <h2>{m.source_budget_title()}</h2>
+    <p set:html={m.source_budget({ link: portal })} />
+    <p>{m.source_checks()}</p>
+    <p set:html={m.source_terms({ link: terms })} />
+    <h2 id="laporan">{m.source_doubt_title()}</h2>
+    <p>{m.source_doubt()}</p>
+    <p>{m.source_doubt_exact()}</p>
+    {uncheckedBalances > 0 && <p>{m.source_doubt_open({ year: LAST_FULL_YEAR, next: LAST_FULL_YEAR + 1, count: uncheckedBalances })}</p>}
+    <p>{m.source_doubt_other()}</p>
+    <p set:html={m.source_doubt_count({ count: doubtful.length, total: formatNumber(checkedReports, locale), link: anchor(localizeHref('/download/', locale), 'doubtful.csv') })} />
+    <h2>{m.source_years_title()}</h2>
+    <p>{m.source_years({ year: LAST_FULL_YEAR })}</p>
+    {years.filter(isPreliminaryYear).map((year) => <p>{m.source_preliminary({ year })}</p>)}
+    <p>{m.source_plan()}</p>
+    <h2>{m.source_groups_title()}</h2>
+    <p>{m.source_groups()}</p>
+    <p>{m.source_double()}</p>
+    <p>{m.source_financing()}</p>
+    <p>{m.source_rounded()}</p>
+    <h2 id="pegawai">{m.source_limit_title()}</h2>
+    <p set:html={m.source_limit({ law })} />
+    <p set:html={m.source_limit_2027({ news })} />
+    <h2>{m.source_people_title()}</h2>
+    <p set:html={m.source_people({ link: wilayah, year: FIRST_YEAR_PER_PERSON })} />
+  </div>
+</Base>

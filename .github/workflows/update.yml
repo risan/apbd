@@ -1,0 +1,52 @@
+name: Update budgets
+
+on:
+  schedule:
+    # Every Sunday morning in Jakarta. The regions send their numbers all year, also for the year before.
+    - cron: "20 20 * * 6"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          # A repeated run must start from the numbers that the first one saved.
+          ref: ${{ github.ref_name }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+
+      - run: npm ci
+      - run: node --test scrapers/*.test.js
+      - name: Download and check this year and the one before
+        run: |
+          year=$(TZ=Asia/Jakarta date +%Y)
+          node scrapers/download.js $((year - 1)) "$year"
+          node scrapers/build.js $((year - 1)) "$year"
+      # The push below does not start check.yml.
+      - run: npm test
+
+      - name: Commit data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          # The date of the data counts too: from October on, the site shows what a region really spent the year before.
+          if git diff --cached --quiet; then
+            echo "No changes."
+            exit 0
+          fi
+          git commit -m "Update budgets $(TZ=Asia/Jakarta date +%Y-%m-%d)"
+          # Without a rebase: together with a newer commit, these numbers are not checked. Then run this again.
+          git push

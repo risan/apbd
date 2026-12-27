@@ -1,0 +1,77 @@
+---
+import Base from '../../layouts/Base.astro';
+import BudgetExplorer from '../../components/BudgetExplorer.vue';
+import { yearJson } from '../../lib/api.js';
+import { isProvince, LAST_FULL_YEAR, regions, years } from '../../lib/data.js';
+import { anchor, localePaths, localizeHref } from '../../lib/i18n.js';
+import * as m from '../../paraglide/messages.js';
+
+export const getStaticPaths = () => localePaths();
+
+const locale = Astro.currentLocale ?? 'id';
+const provinces = regions.filter(isProvince).length;
+const count = { provinces, cities: regions.length - provinces, start: years[0] };
+const labels = {
+  locale,
+  title: m.home_title(),
+  lede: m.home_lede(count),
+  measures: {
+    staff: m.measure_staff(),
+    own: m.measure_own(),
+    capital: m.measure_capital(),
+    person: m.measure_person(),
+  },
+  measuresLabel: m.measures_label(),
+  legends: {
+    staff: m.legend_staff(),
+    own: m.legend_own(),
+    capital: m.legend_capital(),
+    person: m.legend_person(),
+  },
+  explain: {
+    staff: m.explain_staff(),
+    own: m.explain_own(),
+    capital: m.explain_capital(),
+    person: m.explain_person(),
+  },
+  limitNote: m.limit_note({ link: anchor(localizeHref('/sources/#pegawai', locale), m.limit_link()) }),
+  median: m.median_is({ year: '{year}' }),
+  levels: { kota: m.level_cities(), provinsi: m.level_provinces() },
+  levelLabel: m.level_label(),
+  orders: { high: m.order_high(), low: m.order_low() },
+  orderLabel: m.order_label(),
+  year: m.year(),
+  plan: m.plan(),
+  planNote: m.plan_note({ year: '{year}' }),
+  preliminary: m.preliminary(),
+  preliminaryNote: m.preliminary_note({ year: '{year}' }),
+  spending: m.spending(),
+  search: m.search_region(),
+  noMatches: m.no_matches(),
+  noData: m.no_data(),
+  jakarta: m.jakarta_note(),
+  open: m.open_page(),
+  failed: m.load_failed(),
+  retry: m.retry(),
+  noMap: m.no_map(),
+  mapLabel: m.map_label(),
+  zoomIn: m.zoom_in(),
+  zoomOut: m.zoom_out(),
+  attribution: anchor('https://wilayah.risanb.com/', 'Wilayah ID'),
+};
+---
+
+<Base description={labels.lede} section="map" isWide>
+  <BudgetExplorer
+    client:load
+    regions={regions.map((region) => ({
+      code: region.code,
+      name: region.name,
+      province: region.province,
+      href: localizeHref(`/daerah/${region.slug}/`, locale),
+    }))}
+    years={years.toReversed()}
+    first={yearJson(LAST_FULL_YEAR)}
+    labels={labels}
+  />
+</Base>

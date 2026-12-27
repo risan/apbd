@@ -1,3 +1,89 @@
-# Uang Daerah
+# APBD
 
-The budgets (APBD) of every province, city and regency in Indonesia.
+Where the money of every region in Indonesia comes from, and what it pays for: [apbd.risanb.com](https://apbd.risanb.com). It has the budgets (APBD) of 38 provinces and 508 cities and regencies since 2011: the plan, and what they really received and spent.
+
+The numbers come from the [Portal Data SIKD](https://djpk.kemenkeu.go.id/portal/data/apbd) of DJPK, Ministry of Finance. This is an independent project, not one of the government.
+
+## Get the Data
+
+| What | Where |
+|---|---|
+| Everything | [`/download/apbd.zip`](https://apbd.risanb.com/download/apbd.zip) |
+| All budgets of one year | `/csv/<year>.csv`, such as [`/csv/2025.csv`](https://apbd.risanb.com/csv/2025.csv) |
+| The regions | [`/csv/regions.csv`](https://apbd.risanb.com/csv/regions.csv) |
+| The official name of each line | [`/csv/accounts.csv`](https://apbd.risanb.com/csv/accounts.csv) |
+| The main numbers of all regions in one year | `/api/years/<year>.json`, such as [`/api/years/2025.json`](https://apbd.risanb.com/api/years/2025.json) |
+| All years of one region | `/api/regions/<code>.json`, such as [`/api/regions/32.73.json`](https://apbd.risanb.com/api/regions/32.73.json) |
+
+No key and no login, and any site can use the files. `/api/wilayah/<code>.json` has a few main numbers of a region as ready texts, for the pages of [Wilayah ID](https://wilayah.risanb.com).
+
+The columns of the CSV of a year:
+
+| Column | Meaning |
+|---|---|
+| `code` | The region code of the Ministry of Home Affairs, as in [Wilayah ID](https://github.com/risan/wilayah-id). Read it as text: as a number, `11.10` turns into `11.1` |
+| `account` | The line of the budget, such as `staff`. `accounts.csv` has its official name, and the line that includes it |
+| `plan` | The plan in rupiah |
+| `actual` | What the region received or spent, in rupiah |
+
+## Before You Use It
+
+- **The plan is usually the first budget of the year**, before the changes during the year. So the actual number can be more than 100% of it.
+- **A year is final from October of the next one.** By law, the reports are audited and approved by the regional councils by then. We cannot see that for each region. Before that, the site and `/api/years/` use the plan, and `numbers` says which one it is.
+- **2023 looks preliminary.** On the portal, 6% of its reports fit the start of the next year to 0.1% of the spending. In the other years, 77 to 95% of the reports that can be compared do. For 2025, that is 388 of 546. So the final reports can be different. `preliminary` in the JSON files says so.
+- **The lines changed in 2016.** Lines with the same meaning have the same id in all years. Some exist only until 2015, such as `staff-indirect` and `staff-direct`, which together are `staff` today.
+- **Do not add a province to its cities and regencies.** Some money of the province goes on to them, so it would count twice.
+- **The net financing is not here.** On the portal it is 0 when a region has only one of its two sides, and until 2015 it adds what goes out. Use `financing-in` minus the absolute value of `financing-out`: a few reports, such as Kabupaten Banyumas in 2021, have what goes out below zero.
+- **Some numbers of Papua are rounded.** For the regions that moved to a new province in 2022, the portal cannot make the files of the years before. We read its page instead, which rounds to 10 million rupiah.
+- **The cities of Jakarta have no budget of their own.** Only the province has one.
+- **A region without a row has no budget at the ministry in that year.** Most of these did not exist yet.
+- **Some reports on the portal are wrong**, and the site does not show them: see [How We Check It](#how-we-check-it). `/csv/doubtful.csv` has the list, and `numbers` in it says if the plan or the actual numbers look wrong. The CSV file of a year still has their numbers, and `/api/years/` has `null` for them.
+- **`staff_share` is not exactly the 30% of the law.** Article 146 of Law 1/2022 does not count some allowances of teachers, which the portal does not show apart.
+
+## How We Check It
+
+**The copy is right.** `scrapers/build.js` saves nothing when a file has a line that it does not know or an empty cell, when the parts of a budget do not add up to its total, when all regions together are not the national total of the ministry, or when a budget that was there before is gone.
+
+**The report looks right.** The ministry publishes what a region sends, also when it is wrong. `src/lib/checks.js` finds these reports on every build:
+
+- `missing`: no or almost no staff pay, goods or investment.
+- `balance`: the money left at the end of the year is not the opening balance in the next report. The gap is more than 5% of the spending. When the next report has its opening balance twice, with the wrong sign, or right only in the plan, the report passes if the gap is at most 0.1% without that mistake.
+- `total`: the income or the spending is far from the plan and also from the years around it. For example, the portal has everything twice for Kota Samarinda in 2025.
+- `plan`: the money that comes in is not the same as the money that goes out. The gap is more than 5% of the spending. This is checked for the plans of all years, and the site then shows no share of the plan.
+
+A smaller mistake can still be there. For the newest year, the opening balance in the next report can still be empty or zero, and then nothing can be said about the balance.
+
+**Some numbers are compared with other sources.** We compared these with what the regions or their auditor published: [DKI Jakarta 2025](https://www.antaranews.com/berita/5598747/apbd-2025-pad-dki-jakarta-capai-rp5122-triliun), [Kota Surabaya 2025](https://surabaya.go.id/id/berita/25320/pemkot-surabaya-bukukan-si-lpa-2025-rp-516-miliar-wali-kota-eri-pad-2026-on-the-track), [Kota Bandung 2025](https://terasbandung.com/2026/07/10/belanja-daerah-rp749-triliun-dan-pad-rp379-triliun-ini-laporan-keuangan-kota-bandung-2025), [Minahasa Utara 2024](https://pasal.id/peraturan/perda/perda-kab-minahasa-utara-1-2025), [Badung 2024](https://baliprawara.com/bupati-adi-arnawa-sampaikan-penjelasan-raperda-pertanggungjawaban-apbd-2024/) [Jawa Barat 2019](https://www.bpk.go.id/assets/files/otherpub/2020/otherpub__2020_1603673448.pdf), and of six regions chosen at random, the four with published numbers: [Muara Enim](https://koranplus.com/daerah/apbd-2025-dipertanggungjawabkan-plt-bupati-muara-enim-dorong-tata-kelola-keuangan-yang-akuntabel/17318/), [Mahakam Ulu](https://pasal.id/peraturan/perbup/perbup-kab-mahakam-ulu-16-2026), [Teluk Bintuni](https://linkpapua.id/pemkab-bintuni-sampaikan-laporan-pertanggungjawaban-apbd-2025-realisasi-pendapatan-rp262-triliun/) and [Ende](https://globalflores.com/2026/08/29/fraksi-partai-golkar-dprd-kabupaten-ende-tegaskan-silpa-nihil-jangan-dimaknai-sebagai-keberhasilan-penyerapan-anggaran/) in 2025.
+
+## Run Locally
+
+You need Node.js 24.
+
+```sh
+npm ci
+npm run dev
+```
+
+`npm test` checks the code and the data. `npm run build` and then `npm run test:e2e` check the site in a browser.
+
+## Update the Data
+
+A workflow does this every Sunday for this year and the one before. By hand:
+
+```sh
+rm -r raw/2025 raw/2026
+node scrapers/download.js 2025 2026
+node scrapers/build.js 2025 2026
+```
+
+The second command saves the files of the portal in `raw/`, about 550 for a year. A run that stopped goes on where it was, because it asks only for the files that are not there. It asks for two at a time, because the portal is small and slow: all years take two hours or more.
+
+`data/regions.csv` and `data/borders/` come from [Wilayah ID](https://github.com/risan/wilayah-id).
+
+## Deployment
+
+Cloudflare Workers Builds publishes `main`. Errors in the browser go to [Ooops!](https://github.com/risan/ooops) and visits to [Pagepulse](https://github.com/risan/pagepulse), both of the site owner and only from the live site. Do not edit `src/vendor/ooops`: a test compares it with its `manifest.json`.
+
+## Terms of the Data
+
+The numbers belong to DJPK, Ministry of Finance. Its [terms](https://djpk.kemenkeu.go.id/?page_id=7043) ask for permission before any commercial use.
