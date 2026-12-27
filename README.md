@@ -15,7 +15,7 @@ The numbers come from the [Portal Data SIKD](https://djpk.kemenkeu.go.id/portal/
 | The main numbers of all regions in one year | `/api/years/<year>.json`, such as [`/api/years/2025.json`](https://apbd.risanb.com/api/years/2025.json) |
 | All years of one region | `/api/regions/<code>.json`, such as [`/api/regions/32.73.json`](https://apbd.risanb.com/api/regions/32.73.json) |
 
-No key and no login, and any site can use the files.
+No key and no login, and any site can use the files. `/api/wilayah/<code>.json` has a few main numbers of a region as ready texts, for the pages of [Wilayah ID](https://wilayah.risanb.com).
 
 The columns of the CSV of a year:
 
