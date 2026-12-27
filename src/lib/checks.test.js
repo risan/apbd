@@ -1,13 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-  balanceGapOf,
-  hasWrongTotal,
-  isPlanBalanced,
-  isPreliminary,
-  problemOfActual,
-  problemOfPlan,
-} from './checks.js';
+import { balanceGapOf, isPreliminary, problemOfPlan, problemsOfActual } from './checks.js';
 
 // 100 comes in and 95 goes out, so 15 of the 10 from last year is left. In the plan, nothing is left.
 const budget = (changes = {}) =>
@@ -25,14 +18,26 @@ const budget = (changes = {}) =>
   );
 const startingWith = (plan, actual) => budget({ 'carried-over': [plan, actual] });
 const next = startingWith(15, 15);
-const around = [budget(), budget()];
+
+// The problem of the last report, after good ones in the two years before.
+const problemOfActual = (last, following = null) => {
+  const budgets = new Map([
+    [2023, startingWith(15, 15)],
+    [2024, last],
+  ]);
+
+  if (following) {
+    budgets.set(2025, following);
+  }
+
+  return problemsOfActual(new Map([[2022, budget()], ...budgets]), [2022, 2023, 2024]).get(2024);
+};
+const twiceOf = (report) => new Map([...report].map(([id, { plan, actual }]) => [id, { plan, actual: actual * 2 }]));
 
 test('a report that fits the years around it has no problem', () => {
   assert.equal(problemOfActual(budget(), next), null);
   assert.equal(problemOfActual(budget(), null), null);
   assert.equal(problemOfPlan(budget()), null);
-  assert.equal(hasWrongTotal(budget(), next, around), false);
-  assert.equal(hasWrongTotal(budget(), next, []), false);
 });
 
 test('a report or a plan without a part is not right', () => {
@@ -62,22 +67,42 @@ test('a mistake in the next report is no problem only when the numbers fit witho
 test('a plan must have the money for its spending', () => {
   assert.equal(problemOfPlan(budget({ income: [70, 100] })), 'plan');
   assert.equal(problemOfPlan(budget({ income: [110, 100] })), 'plan');
-  assert.equal(isPlanBalanced(budget({ income: [88, 100] })), true);
+  assert.equal(problemOfPlan(budget({ income: [88, 100] })), null);
 });
 
 test('a report with everything twice is not right, also when almost nothing is left', () => {
-  const twice = new Map([...budget()].map(([id, { plan, actual }]) => [id, { plan, actual: actual * 2 }]));
+  assert.equal(problemOfActual(twiceOf(budget())), 'total');
+  assert.equal(problemOfActual(twiceOf(budget()), startingWith(30, 30)), 'total');
+  // Less than 1.5 times the plan, but far above the years before.
+  assert.equal(problemOfActual(budget({ income: [140, 200], spending: [140, 190] }), startingWith(20, 20)), 'total');
+});
 
-  assert.equal(hasWrongTotal(twice, null, around), true);
-  assert.equal(hasWrongTotal(twice, startingWith(30, 30), around), true);
+test('a report with everything twice says nothing about the year before, and needs no other years', () => {
+  // As of Kabupaten Tuban when its 2025 is doubled: the gap of 2024 is small, but not against a doubled start.
+  const problems = problemsOfActual(
+    new Map([
+      [2024, budget()],
+      [2025, twiceOf(startingWith(13, 13))],
+    ]),
+    [2024, 2025],
+  );
+
+  assert.deepEqual(
+    [...problems],
+    [
+      [2024, null],
+      [2025, 'total'],
+    ],
+  );
+  assert.equal(problemsOfActual(new Map([[2025, twiceOf(budget())]]), [2025]).get(2025), 'total');
 });
 
 test('one very high or low total is right when its balance fits, but not more than twice the plan', () => {
-  assert.equal(hasWrongTotal(budget({ income: [100, 160] }), startingWith(75, 75), around), false);
-  assert.equal(hasWrongTotal(budget({ income: [100, 160] }), startingWith(74, 74), around), true);
-  assert.equal(hasWrongTotal(budget({ income: [100, 160] }), null, around), true);
-  assert.equal(hasWrongTotal(budget({ income: [100, 250] }), startingWith(165, 165), around), true);
-  assert.equal(hasWrongTotal(budget({ income: [100, 50] }), null, around), true);
+  assert.equal(problemOfActual(budget({ income: [100, 160] }), startingWith(75, 75)), null);
+  assert.equal(problemOfActual(budget({ income: [100, 160] }), startingWith(74, 74)), 'total');
+  assert.equal(problemOfActual(budget({ income: [100, 160] })), 'total');
+  assert.equal(problemOfActual(budget({ income: [100, 250] }), startingWith(165, 165)), 'total');
+  assert.equal(problemOfActual(budget({ income: [100, 50] })), 'total');
 });
 
 test('a year is preliminary when most reports do not fit exactly', () => {

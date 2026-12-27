@@ -11,6 +11,10 @@ const LOWEST_SHARES = { staff: 0.01, goods: 0.001, capital: 0.001 };
 const TOTAL_LIMITS = [0.6, 1.5];
 // One total can be very high in a good year, and its balance fits then. But never this high.
 const IMPOSSIBLE_TOTAL = 2;
+// Income and spending are never both this far above the plan, or a little less far and also far above other years. So
+// everything is there twice.
+const TWICE_THE_PLAN = 1.5;
+const MAYBE_TWICE = 1.3;
 
 const amountOf = (budget, id, field = 'actual') => budget?.get(id)?.[field] ?? 0;
 // Some reports have what goes out below zero.
@@ -50,47 +54,80 @@ function hasMissingPart(budget, field) {
   );
 }
 
-// A plan must have the money for its spending, and must not leave any.
-export const isPlanBalanced = (budget) =>
-  Math.abs(leftOf(budget, 'plan')) <= BALANCE_LIMIT * amountOf(budget, 'spending', 'plan');
-
+// Why a plan looks wrong, or null. It must have the money for its spending, and must not leave any.
 export function problemOfPlan(budget) {
   if (hasMissingPart(budget, 'plan')) {
     return 'missing';
   }
 
-  return isPlanBalanced(budget) ? null : 'plan';
+  return Math.abs(leftOf(budget, 'plan')) > BALANCE_LIMIT * amountOf(budget, 'spending', 'plan') ? 'plan' : null;
 }
 
-// Why the actual numbers of a report look wrong, or null.
-export function problemOfActual(budget, next) {
-  if (hasMissingPart(budget, 'actual')) {
-    return 'missing';
-  }
-
-  return balanceGapOf(budget, next) > BALANCE_LIMIT ? 'balance' : null;
-}
+const ofPlanOf = (budget) => ['income', 'spending'].map((id) => amountOf(budget, id) / amountOf(budget, id, 'plan'));
+const isAbove = (ratios, limit) => ratios.every((ratio) => ratio > limit);
 
 // `around` has the good reports of the years next to it.
-export function hasWrongTotal(budget, next, around) {
+function hasWrongTotal(budget, next, around) {
   if (!around.length) {
     return false;
   }
 
+  const ofPlan = ofPlanOf(budget);
+  const ofUsual = ['income', 'spending'].map(
+    (id) => amountOf(budget, id) / medianOf(around.map((other) => amountOf(other, id))),
+  );
+  const isFar = (ratio) => ratio < TOTAL_LIMITS[0] || ratio > TOTAL_LIMITS[1];
+  const far = ofPlan.filter((ratio, index) => isFar(ratio) && isFar(ofUsual[index]));
   const gap = balanceGapOf(budget, next);
-  const ratios = ['income', 'spending'].map((id) => {
-    const amount = amountOf(budget, id);
 
-    return [amount / amountOf(budget, id, 'plan'), amount / medianOf(around.map((other) => amountOf(other, id)))];
-  });
-  const far = ratios.filter((pair) => pair.every((ratio) => ratio < TOTAL_LIMITS[0] || ratio > TOTAL_LIMITS[1]));
-
-  // When everything is counted twice, the money that is left is too, and that can be too little to see in the balance.
   return (
-    ratios.every((pair) => pair.every((ratio) => ratio > TOTAL_LIMITS[1])) ||
-    far.some(([ofPlan]) => ofPlan > IMPOSSIBLE_TOTAL) ||
+    (isAbove(ofPlan, MAYBE_TWICE) && isAbove(ofUsual, TOTAL_LIMITS[1])) ||
+    far.some((ratio) => ratio > IMPOSSIBLE_TOTAL) ||
     (far.length > 0 && !(gap !== null && gap <= EXACT_BALANCE))
   );
+}
+
+// Why the actual numbers of a region look wrong, by year, or null. `budgets` has its budgets by year, and also the one
+// after the last final year, for its start.
+export function problemsOfActual(budgets, finalYears) {
+  const years = finalYears.filter((year) => budgets.has(year));
+  // The plan is enough to see this, so it comes first: the start of such a report says nothing about the year before.
+  const twice = new Set(years.filter((year) => isAbove(ofPlanOf(budgets.get(year)), TWICE_THE_PLAN)));
+  const nextOf = (year) => (twice.has(year + 1) ? null : budgets.get(year + 1));
+  const problems = new Map(
+    years.map((year) => {
+      const budget = budgets.get(year);
+
+      if (hasMissingPart(budget, 'actual')) {
+        return [year, 'missing'];
+      }
+
+      if (twice.has(year)) {
+        return [year, 'total'];
+      }
+
+      return [year, balanceGapOf(budget, nextOf(year)) > BALANCE_LIMIT ? 'balance' : null];
+    }),
+  );
+  // Only the reports without another problem say what is usual, so this comes after all of them.
+  const wrongTotals = years.filter((year) => {
+    const around = [year - 2, year - 1, year + 1, year + 2].filter((item) => problems.get(item) === null);
+
+    return (
+      problems.get(year) === null &&
+      hasWrongTotal(
+        budgets.get(year),
+        nextOf(year),
+        around.map((item) => budgets.get(item)),
+      )
+    );
+  });
+
+  for (const year of wrongTotals) {
+    problems.set(year, 'total');
+  }
+
+  return problems;
 }
 
 // In a year with final reports, most of them fit the next year exactly.

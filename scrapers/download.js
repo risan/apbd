@@ -3,7 +3,7 @@
 // `node scrapers/download.js 2025 2026` asks only for these years.
 import { existsSync } from 'node:fs';
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
-import { ALL, isList, request, requestBudget } from './portal.js';
+import { ALL, isAllowedPage, isList, request, requestBudget } from './portal.js';
 
 const RAW = new URL('../raw/', import.meta.url).pathname;
 const FIRST_YEAR = 2011;
@@ -32,7 +32,12 @@ async function codesOf(path, file) {
 async function saveBudget(year, province, region) {
   const file = `${year}/${province}.${region}`;
 
-  if (existsSync(`${RAW}${file}.xml`) || existsSync(`${RAW}${file}.html`)) {
+  const page = `${RAW}${file}.html`;
+
+  if (
+    existsSync(`${RAW}${file}.xml`) ||
+    (existsSync(page) && isAllowedPage(await readFile(page, 'utf8'), province, year))
+  ) {
     return;
   }
 

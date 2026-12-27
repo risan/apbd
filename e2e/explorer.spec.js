@@ -1,4 +1,12 @@
-import { doubtful, isPreliminaryYear, LAST_FULL_YEAR, newestYearOf, regions, years } from '../src/lib/data.js';
+import {
+  doubtful,
+  isPreliminaryYear,
+  isProvince,
+  LAST_FULL_YEAR,
+  newestYearOf,
+  regions,
+  years,
+} from '../src/lib/data.js';
 import { expect, PHONE, test } from './fixtures.js';
 
 // Before the scripts start, a choice does nothing.
@@ -150,13 +158,16 @@ test('no page is wider than a phone', async ({ page }) => {
 });
 
 test('a report that looks wrong has no numbers, and the page of the region says why', async ({ page }) => {
-  const report = doubtful.find(({ year }) => year === LAST_FULL_YEAR);
+  const report = doubtful.find(
+    ({ code, year, numbers }) => year === LAST_FULL_YEAR && numbers === 'actual' && newestYearOf(code),
+  );
 
   test.skip(!report, 'All reports of the last year look right.');
 
-  const { code, name } = regions.find((region) => region.code === report.code);
+  const region = regions.find(({ code }) => code === report.code);
+  const { code, name } = region;
 
-  await open(page, `/?daerah=${code}`);
+  await open(page, `/?${isProvince(region) ? 'tingkat=provinsi&' : ''}daerah=${code}`);
   await expect(page.locator('.is-selected')).toContainText('Tidak ada data yang layak dipakai');
 
   await page.getByRole('link', { name: `Rincian ${name}` }).click();

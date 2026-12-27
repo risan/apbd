@@ -7,6 +7,7 @@ import {
   fieldOf,
   isPreliminaryYear,
   newestYearOf,
+  problemOf,
   regions,
   summaryOf,
   years,
@@ -38,7 +39,9 @@ export const yearJson = (year) => ({
   updated: DATE,
   regions: Object.fromEntries(regions.map((region) => [region.code, numbersOf(region, year)])),
   doubtful: Object.fromEntries(
-    doubtful.filter((item) => item.year === year).map(({ code, problem }) => [code, problem]),
+    doubtful
+      .filter((item) => item.year === year && item.numbers === fieldOf(year))
+      .map(({ code, problem }) => [code, problem]),
   ),
 });
 
@@ -58,7 +61,8 @@ export const regionJson = (region) => ({
         budget && {
           numbers: fieldOf(year),
           preliminary: isPreliminaryYear(year),
-          doubtful: doubtful.find((item) => item.code === region.code && item.year === year)?.problem ?? null,
+          doubtful: problemOf(region.code, year),
+          plan_doubtful: problemOf(region.code, year, 'plan'),
           ...numbersOf(region, year),
           lines: Object.fromEntries(budget),
         },
@@ -72,7 +76,7 @@ const inEach = (textOf) => Object.fromEntries(LOCALES.map((locale) => [locale, t
 
 // What Wilayah ID shows on its page of this region. All sites that it opens have this form, with ready texts, so that it
 // needs to know nothing about budgets. A region without final numbers has no file, and Wilayah ID then has only a link.
-export const doorRegions = regions.filter(({ code }) => summaryOf(code, newestYearOf(code)));
+export const doorRegions = regions.filter(({ code }) => newestYearOf(code));
 
 export function doorJson(region) {
   const year = newestYearOf(region.code);

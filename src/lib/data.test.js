@@ -4,7 +4,6 @@ import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import { doorJson, doorRegions, yearJson } from './api.js';
 import { ranksOf } from './budget.js';
-import { hasWrongTotal, problemOfActual } from './checks.js';
 import {
   budgetOf,
   checkedReports,
@@ -73,47 +72,27 @@ test('our numbers are those of the regions', () => {
 });
 
 test('a report that looks wrong is nowhere on the site', () => {
-  assert.ok(doubtful.length > 0);
+  const used = doubtful.filter(({ year, numbers }) => numbers === (year > LAST_FULL_YEAR ? 'plan' : 'actual'));
 
-  for (const { code, year, problem } of doubtful) {
+  assert.ok(used.length > 0);
+
+  for (const { code, year, problem } of used) {
     const json = yearJson(year);
 
     assert.equal(summaryOf(code, year), null, `${code} ${year}`);
     assert.equal(json.regions[code], null);
     assert.equal(json.doubtful[code], problem);
-
-    if (year === LAST_FULL_YEAR) {
-      assert.ok(newestYearOf(code) < year);
-    }
+    assert.notEqual(newestYearOf(code), year);
   }
-});
-
-// The mistake of Kota Samarinda in 2025. The balance alone does not show it for a region that has almost nothing left.
-test('a report with everything twice would be found', () => {
-  const year = LAST_FULL_YEAR - 1;
-  const missed = regions.filter(({ code }) => {
-    if (!summaryOf(code, year)) {
-      return false;
-    }
-
-    const twice = new Map(
-      [...budgetOf(code, year)].map(([id, { plan, actual }]) => [id, { plan, actual: actual * 2 }]),
-    );
-    const next = budgetOf(code, year + 1);
-    const around = [year - 2, year - 1, year + 1]
-      .filter((item) => summaryOf(code, item))
-      .map((item) => budgetOf(code, item));
-
-    return !problemOfActual(twice, next) && !hasWrongTotal(twice, next, around);
-  });
-
-  assert.ok(missed.length <= 5, missed.map(({ name }) => name).join(', '));
 });
 
 // If this fails, the portal has many new problems, or the checks do.
 test('almost all reports pass the checks, and few years are preliminary', () => {
   assert.ok(doubtful.length < checkedReports * 0.05, `${doubtful.length} of ${checkedReports}`);
-  assert.ok(doubtful.filter(({ year }) => year === LAST_FULL_YEAR).length < regions.length * 0.1);
+  assert.ok(
+    doubtful.filter(({ year, numbers }) => year === LAST_FULL_YEAR && numbers === 'actual').length <
+      regions.length * 0.1,
+  );
   assert.ok(years.filter(isPreliminaryYear).length <= 2, String(years.filter(isPreliminaryYear)));
 });
 

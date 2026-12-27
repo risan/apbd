@@ -3,7 +3,7 @@ import path from 'node:path';
 import { strToU8, zipSync } from 'fflate';
 import { accountsOf } from './accounts.js';
 import { toCsv } from './csv.js';
-import { budgetOf, DATA_DIR, doubtful, fieldOf, regions, years } from './data.js';
+import { budgetOf, DATA_DIR, doubtful, regions, years } from './data.js';
 
 const dataFile = (file) => readFileSync(path.join(DATA_DIR, file), 'utf8');
 
@@ -20,17 +20,17 @@ const accountsCsv = () =>
 const doubtfulCsv = () =>
   toCsv(
     ['code', 'name', 'year', 'numbers', 'reason', 'income', 'spending'],
-    doubtful.map(({ code, year, problem }) => {
+    doubtful.map(({ code, year, numbers, problem }) => {
       const budget = budgetOf(code, year);
 
       return [
         code,
         regions.find((region) => region.code === code).name,
         year,
-        fieldOf(year),
+        numbers,
         problem,
-        budget.get('income')[fieldOf(year)],
-        budget.get('spending')[fieldOf(year)],
+        budget.get('income')[numbers],
+        budget.get('spending')[numbers],
       ];
     }),
   );

@@ -148,10 +148,10 @@
   "csv_doubtful": "The reports that we do not show, and why",
   "source_doubt_title": "Reports that we do not show",
   "source_doubt": "The portal has what each region sends, also when a report is wrong. So we check every report. The money left at the end of a year must be the opening balance in the report of the next year. The gap can be at most 5% of the spending.",
-  "source_doubt_count": "Of {total} reports and plans, {count} do not pass. They are not on the map, in the ranks or in the medians. The list is in {link}. Their numbers are still in the CSV file of each year.",
-  "source_preliminary": "The numbers of {year} on the portal look preliminary. Most of its reports do not fit the next year exactly, so the final reports can be different.",
+  "source_doubt_count": "Of {total} reports and plans, {count} do not pass. We do not use them for the map, the ranks, the medians or the shares of a plan. The list is in {link}. Their numbers are still in the CSV file of each year.",
+  "source_preliminary": "The numbers of {year} on the portal look preliminary. Most of its reports are more than 0.1% of the spending away from the report of the next year, so the final reports can be different.",
   "door_note_preliminary": "Preliminary numbers of {year}",
-  "source_doubt_exact": "Sometimes the next report has the mistake: its opening balance is there twice, has the wrong sign, or is right only in the plan. A report still passes when the numbers fit exactly after that is corrected.",
-  "source_doubt_open": "For {year}, {count} reports cannot have this check yet, because the portal does not have their opening balance of {next}.",
-  "source_doubt_other": "We also look for reports with no or almost no staff pay, goods or investment, and for totals that are far from the plan and from other years. In a plan, the money that comes in must be enough for the spending. A smaller mistake can still be there."
+  "source_doubt_exact": "Sometimes the next report has the mistake: its opening balance is there twice, has the wrong sign, or is right only in the plan. A report still passes when the gap is at most 0.1% of the spending after that is corrected.",
+  "source_doubt_open": "For {year}, {count} reports cannot have this check yet, because their opening balance of {next} on the portal is still empty or zero.",
+  "source_doubt_other": "We also look for reports with no or almost no staff pay, goods or investment, and for totals that are far from the plan and from other years. In a plan, the money that comes in must be the same as the money that goes out, with a gap of at most 5% of the spending. A smaller mistake can still be there."
 }

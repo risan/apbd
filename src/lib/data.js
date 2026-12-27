@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { summarize } from './budget.js';
-import { balanceGapOf, hasWrongTotal, isPreliminary, problemOfActual, problemOfPlan } from './checks.js';
+import { balanceGapOf, isPreliminary, problemOfPlan, problemsOfActual } from './checks.js';
 import { parseCsv } from './csv.js';
 
 export const DATA_DIR = path.resolve('data');
@@ -61,32 +61,24 @@ const summaries = new Map(
   ]),
 );
 
-const keyOf = (code, year) => `${code} ${year}`;
 const finalYears = years.filter((year) => year <= LAST_FULL_YEAR);
-const problems = new Map(
-  years.flatMap((year) =>
-    [...budgets.get(year)].map(([code, budget]) => [
-      keyOf(code, year),
-      finalYears.includes(year) ? problemOfActual(budget, budgets.get(year + 1)?.get(code)) : problemOfPlan(budget),
-    ]),
-  ),
-);
-// Only the reports without another problem say what is usual, so this comes after all of them.
-const wrongTotals = finalYears.flatMap((year) =>
-  [...budgets.get(year)]
-    .filter(([code, budget]) => {
-      const around = [year - 2, year - 1, year + 1, year + 2]
-        .filter((item) => finalYears.includes(item) && problems.get(keyOf(code, item)) === null)
-        .map((item) => budgets.get(item).get(code));
+// Of each plan and of each report of a final year: why it looks wrong, or null.
+const checks = regions.flatMap(({ code }) => {
+  const ofRegion = new Map(years.filter((year) => budgetOf(code, year)).map((year) => [year, budgetOf(code, year)]));
 
-      return !problems.get(keyOf(code, year)) && hasWrongTotal(budget, budgets.get(year + 1)?.get(code), around);
-    })
-    .map(([code]) => keyOf(code, year)),
-);
+  return [
+    ...[...ofRegion].map(([year, budget]) => ({ code, year, numbers: 'plan', problem: problemOfPlan(budget) })),
+    ...[...problemsOfActual(ofRegion, finalYears)].map(([year, problem]) => ({
+      code,
+      year,
+      numbers: 'actual',
+      problem,
+    })),
+  ];
+});
+const problems = new Map(checks.map(({ code, year, numbers, problem }) => [`${code} ${year} ${numbers}`, problem]));
 
-for (const key of wrongTotals) {
-  problems.set(key, 'total');
-}
+export const problemOf = (code, year, numbers = fieldOf(year)) => problems.get(`${code} ${year} ${numbers}`) ?? null;
 
 const gapsOf = (year) =>
   [...budgets.get(year)].map(([code, budget]) => balanceGapOf(budget, budgets.get(year + 1)?.get(code)));
@@ -96,27 +88,20 @@ const preliminary = new Set(finalYears.filter((year) => isPreliminary(gapsOf(yea
 export const uncheckedBalances = gapsOf(LAST_FULL_YEAR).filter((gap) => gap === null).length;
 export const isPreliminaryYear = (year) => preliminary.has(year);
 
-// The reports that look wrong. Their numbers are only in the CSV files, and in the lines of a region.
-export const doubtful = [...problems]
-  .filter(([, problem]) => problem)
-  .map(([key, problem]) => {
-    const [code, year] = key.split(' ');
-
-    return { code, year: Number(year), problem };
-  });
-export const checkedReports = problems.size;
+// The reports and plans that look wrong. Their numbers are only in the CSV files, and in the lines of a region.
+export const doubtful = checks.filter(({ problem }) => problem).sort((a, b) => a.year - b.year);
+export const checkedReports = checks.length;
 
 // Null when the ministry has no budget, or one that looks wrong. So a summary always has all its shares.
 export function summaryOf(code, year) {
   const summary = summaries.get(year).get(code);
   const isComplete = summary?.staffShare > 0 && summary.capitalShare > 0 && summary.income > 0;
 
-  return isComplete && !problems.get(keyOf(code, year)) ? summary : null;
+  return isComplete && !problemOf(code, year) ? summary : null;
 }
 
-// The newest year with final numbers of a region.
-export const newestYearOf = (code) =>
-  years.findLast((year) => year <= LAST_FULL_YEAR && summaryOf(code, year)) ?? LAST_FULL_YEAR;
+// The newest year with final numbers of a region that look right, if there is one.
+export const newestYearOf = (code) => finalYears.findLast((year) => summaryOf(code, year));
 
 // Provinces have other tasks than cities and regencies, so each is compared only with its own kind.
 export const isProvince = ({ type }) => type === 'provinsi';

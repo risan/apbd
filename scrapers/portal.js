@@ -70,6 +70,9 @@ export async function request(path, isGood) {
 
 // The file of a budget. When the portal cannot make it, the page can say that there is no budget, or have the budget of
 // a region that is known to have no file. Any other problem stops the run: a page must never replace exact numbers.
+export const isAllowedPage = (text, province, year) =>
+  isEmptyPage(text) || (isPage(text) && BROKEN_PROVINCES.includes(province) && Number(year) <= LAST_BROKEN_YEAR);
+
 export async function requestBudget(year, province, region) {
   const query = `periode=12&tahun=${year}&provinsi=${province}&pemda=${region}`;
 
@@ -81,9 +84,8 @@ export async function requestBudget(year, province, region) {
     }
 
     const text = await request(`data/apbd?${query}`, isPage);
-    const isKnown = BROKEN_PROVINCES.includes(province) && Number(year) <= LAST_BROKEN_YEAR;
 
-    if (!isKnown && !isEmptyPage(text)) {
+    if (!isAllowedPage(text, province, year)) {
       throw error;
     }
 

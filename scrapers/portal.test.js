@@ -1,7 +1,7 @@
 // No test here asks the real portal: `fetch` is replaced in all of them.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isEmptyPage, isList, isWorkbook, PAGE_ROW, request, requestBudget } from './portal.js';
+import { isAllowedPage, isEmptyPage, isList, isWorkbook, PAGE_ROW, request, requestBudget } from './portal.js';
 
 const FILE = '<Workbook></Workbook>';
 const PAGE = '<html>Keterangan: Data</html>';
@@ -100,4 +100,8 @@ test('a page with a budget is never an empty page', () => {
 
   assert.ok(isEmptyPage(`<html>${notice}</html>`));
   assert.ok(!isEmptyPage(`<html>${notice}${PAGE_ROW}><td>Pendapatan</td></html>`));
+  // So a saved one from another region is downloaded again.
+  assert.ok(!isAllowedPage(`<html>${notice}${PAGE_ROW}><td>Pendapatan</td></html>`, '21', '2014'));
+  assert.ok(!isAllowedPage(`<html>${notice}${PAGE_ROW}><td>Pendapatan</td></html>`, '26', '2023'));
+  assert.ok(isAllowedPage(`<html>${notice}${PAGE_ROW}><td>Pendapatan</td></html>`, '26', '2014'));
 });

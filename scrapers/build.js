@@ -4,7 +4,7 @@ import { existsSync } from 'node:fs';
 import { mkdir, readFile, readdir, stat, writeFile } from 'node:fs/promises';
 import { parseCsv, toCsv } from '../src/lib/csv.js';
 import { compareWithNational, findGaps, lostFrom, readBudget, readFile as readTable, readPage } from './parse.js';
-import { ALL } from './portal.js';
+import { ALL, isAllowedPage } from './portal.js';
 
 const ROOT = new URL('../', import.meta.url).pathname;
 const RAW = `${ROOT}raw/`;
@@ -66,7 +66,13 @@ async function readYear(year) {
 
       const source = `${year}/${province}.${region}`;
       const isPage = !existsSync(`${RAW}${source}.xml`);
-      const rows = isPage ? readPage(await readRaw(`${source}.html`)) : readTable(await readRaw(`${source}.xml`));
+      const text = await readRaw(`${source}.${isPage ? 'html' : 'xml'}`);
+
+      if (isPage && !isAllowedPage(text, province, year)) {
+        throw new Error(`${source}.html: a page must not replace the file of this budget`);
+      }
+
+      const rows = isPage ? readPage(text) : readTable(text);
       const budget = readBudget(rows, year);
 
       // A regency of the new provinces of Papua can be in the lists of two provinces.

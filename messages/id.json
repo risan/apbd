@@ -148,10 +148,10 @@
   "csv_doubtful": "Laporan yang tidak kami tampilkan, dan alasannya",
   "source_doubt_title": "Laporan yang tidak kami tampilkan",
   "source_doubt": "Portal memuat apa yang dikirim daerah, juga kalau laporannya salah. Karena itu, kami memeriksa setiap laporan. Uang yang tersisa di akhir tahun harus sama dengan saldo awal di laporan tahun berikutnya. Selisihnya paling banyak 5% dari belanja.",
-  "source_doubt_count": "Sebanyak {count} dari {total} laporan dan rencana tidak lolos. Semuanya tidak ada di peta, peringkat, dan nilai tengah. Lihat daftarnya di {link}. Angkanya tetap ada di berkas CSV setiap tahun.",
-  "source_preliminary": "Angka {year} di portal tampak masih sementara. Kebanyakan laporannya tidak persis cocok dengan laporan tahun berikutnya, jadi laporan akhirnya bisa berbeda.",
+  "source_doubt_count": "Sebanyak {count} dari {total} laporan dan rencana tidak lolos. Kami tidak memakainya untuk peta, peringkat, nilai tengah, dan persentase dari rencana. Lihat daftarnya di {link}. Angkanya tetap ada di berkas CSV setiap tahun.",
+  "source_preliminary": "Angka {year} di portal tampak masih sementara. Kebanyakan laporannya berbeda lebih dari 0,1% dari belanja dengan laporan tahun berikutnya, jadi laporan akhirnya bisa berbeda.",
   "door_note_preliminary": "Realisasi sementara {year}",
-  "source_doubt_exact": "Kadang laporan berikutnya yang keliru: saldo awalnya tercatat dua kali, tandanya terbalik, atau hanya benar di rencana. Laporan tetap lolos kalau angkanya persis cocok setelah itu diperbaiki.",
-  "source_doubt_open": "Untuk {year}, {count} laporan belum bisa diperiksa dengan cara ini, karena saldo awal {next} belum ada di portal.",
-  "source_doubt_other": "Kami juga mencari laporan yang belanja pegawai, barang, atau modalnya kosong atau hampir kosong, dan laporan yang jumlahnya jauh dari rencana dan dari tahun-tahun lain. Dalam rencana, uang yang masuk harus cukup untuk belanjanya. Kesalahan yang lebih kecil masih mungkin ada."
+  "source_doubt_exact": "Kadang laporan berikutnya yang keliru: saldo awalnya tercatat dua kali, tandanya terbalik, atau hanya benar di rencana. Laporan tetap lolos kalau setelah itu diperbaiki selisihnya paling banyak 0,1% dari belanja.",
+  "source_doubt_open": "Untuk {year}, {count} laporan belum bisa diperiksa dengan cara ini, karena saldo awal {next} di portal masih kosong atau nol.",
+  "source_doubt_other": "Kami juga mencari laporan yang belanja pegawai, barang, atau modalnya kosong atau hampir kosong, dan laporan yang jumlahnya jauh dari rencana dan dari tahun-tahun lain. Dalam rencana, uang yang masuk harus sama dengan uang yang keluar, dengan selisih paling banyak 5% dari belanja. Kesalahan yang lebih kecil masih mungkin ada."
 }

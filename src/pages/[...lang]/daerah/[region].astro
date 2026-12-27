@@ -2,9 +2,8 @@
 import Base from '../../../layouts/Base.astro';
 import Groups from '../../../components/Groups.astro';
 import { accountsOf } from '../../../lib/accounts.js';
-import { isPlanBalanced } from '../../../lib/checks.js';
 import { groupsOf, INCOME, medianOf, SPENDING } from '../../../lib/budget.js';
-import { budgetOf, doubtful, fieldOf, isPreliminaryYear, isProvince, LAST_FULL_YEAR, newestYearOf, peersOf, regions, summaryOf, years } from '../../../lib/data.js';
+import { budgetOf, fieldOf, isPreliminaryYear, isProvince, LAST_FULL_YEAR, newestYearOf, peersOf, problemOf, regions, summaryOf, years } from '../../../lib/data.js';
 import { formatNumber, formatRupiah, formatShare } from '../../../lib/format.js';
 import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
 import { icon } from '../../../lib/icons.js';
@@ -15,7 +14,7 @@ export const getStaticPaths = () => localePaths(regions.map(({ slug }) => ({ par
 const locale = Astro.currentLocale ?? 'id';
 const region = regions.find(({ slug }) => slug === Astro.params.region);
 const { name, code, province, population } = region;
-const year = newestYearOf(code);
+const year = newestYearOf(code) ?? LAST_FULL_YEAR;
 const summary = summaryOf(code, year);
 // The map opens the last year with final numbers, and this region can be late.
 const mapQuery = new URLSearchParams({
@@ -23,7 +22,9 @@ const mapQuery = new URLSearchParams({
   ...(isProvince(region) && { tingkat: 'provinsi' }),
   daerah: code,
 });
-const isLate = doubtful.some((item) => item.code === code && item.year === LAST_FULL_YEAR);
+const isLate = summary && problemOf(code, LAST_FULL_YEAR);
+// A share of a plan that looks wrong says nothing.
+const isPlanGood = !problemOf(code, year, 'plan');
 const peers = peersOf(region);
 const peerNumbers = peers.map((peer) => summaryOf(peer.code, year)).filter(Boolean);
 const peerBudgets = peers.filter((peer) => summaryOf(peer.code, year)).map((peer) => budgetOf(peer.code, year));
@@ -55,7 +56,7 @@ const depthOf = ({ parent }) => (parent === null ? 0 : 1 + depthOf(lines.find(({
 const lede = summary
   ? m.region_lede({
       name,
-      year,
+      year: isPreliminaryYear(year) ? `${year} (${m.preliminary()})` : year,
       spending: formatRupiah(summary.spending, locale),
       person: formatRupiah(summary.spending / population, locale),
       staff: formatShare(summary.staffShare, locale),
@@ -65,7 +66,7 @@ const figures = summary && [
   [
     m.spending(),
     formatRupiah(summary.spending, locale),
-    isPlanBalanced(budgetOf(code, year)) ? m.of_plan({ share: formatShare(summary.planUsed, locale) }) : '',
+    isPlanGood ? m.of_plan({ share: formatShare(summary.planUsed, locale) }) : '',
   ],
   [m.income(), formatRupiah(summary.income, locale), ''],
   ...[
@@ -190,7 +191,7 @@ const intro = isProvince(region)
                   <td style={`padding-left: ${12 + depthOf(line) * 16}px`} class:list={{ total: line.parent === null }}>{line.name}</td>
                   <td class="num tnum">{formatNumber(Math.round(plan), locale)}</td>
                   <td class="num tnum">{formatNumber(Math.round(actual), locale)}</td>
-                  <td class="num tnum">{formatShare(plan > 0 ? actual / plan : null, locale)}</td>
+                  <td class="num tnum">{formatShare(isPlanGood && plan > 0 ? actual / plan : null, locale)}</td>
                 </tr>
               );
             })}
