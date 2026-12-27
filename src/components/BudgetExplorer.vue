@@ -177,12 +177,28 @@ function hoverMap(code, point) {
   hovered.value = { code, sides: tipSides(point, canvas.value), x: point.x, y: point.y };
 }
 
+let mustScroll = false;
+// On a phone the list is below the map, so only a choice of the reader scrolls to it: a link must open with the map.
+let isChoice = false;
+const isPhone = () => window.matchMedia('(max-width: 759px)').matches;
+
+function choose(code) {
+  isChoice = code !== selected.value;
+  selected.value = code;
+}
+
 function pick(code) {
   hovered.value = null;
 
   const isKnown = ranked.value.some((region) => region.code === code);
 
-  selected.value = isKnown ? code : '';
+  // A tap on the region of the link changes nothing, but the reader wants to see it.
+  if (isPhone() && code === selected.value) {
+    mustScroll = true;
+    showSelected();
+  }
+
+  choose(isKnown ? code : '');
 
   if (isKnown && !rows.value.some((region) => region.code === code)) {
     search.value = '';
@@ -210,13 +226,8 @@ watch(year, () => {
 
   getYear();
 });
-// A region that the reader chose on the map can be far down in the list. Its place is known when its year is here.
-let mustScroll = false;
-
-watch(selected, () => {
-  mustScroll = true;
-});
-watch([selected, numbers], async () => {
+// A chosen region can be far down in the list. Its place is known when its year is here.
+async function showSelected() {
   if (!mustScroll || !isCurrent.value) {
     return;
   }
@@ -224,7 +235,13 @@ watch([selected, numbers], async () => {
   mustScroll = false;
   await nextTick();
   list.value?.querySelector('.is-selected')?.scrollIntoView({ block: 'nearest' });
+}
+
+watch(selected, () => {
+  mustScroll = isChoice || !isPhone();
+  isChoice = false;
 });
+watch([selected, isCurrent], showSelected);
 onMounted(getBorders);
 </script>
 
@@ -294,7 +311,7 @@ onMounted(getBorders);
           <button
             type="button"
             :aria-expanded="region.code === selected"
-            @click="selected = region.code === selected ? '' : region.code"
+            @click="choose(region.code === selected ? '' : region.code)"
           >
             <span class="rank">{{ region.rank ?? '–' }}</span>
             <span>{{ region.name }}<small v-if="level === 'kota'">{{ region.province }}</small></span>

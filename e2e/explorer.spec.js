@@ -141,6 +141,79 @@ test('a link to an old year scrolls to its region', async ({ page }) => {
   await expect(page.locator('.is-selected')).toBeInViewport();
 });
 
+// A tap on Kalimantan, when its borders are there.
+async function tapMap(page) {
+  await expect(async () => {
+    await page.locator('.map-canvas canvas').click({ position: { x: 150, y: 216 }, timeout: 1000 });
+    await expect(page.locator('.is-selected')).toContainText('Kalimantan', { timeout: 1000 });
+  }).toPass();
+}
+
+test('on a phone, a link to a region shows the map, and a tap on the map shows the region', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+
+  for (const path of ['/?daerah=32.03', '/?daerah=32.03&tahun=2015']) {
+    await open(page, path);
+    await expect(page.locator('.is-selected')).toContainText('Kab. Cianjur');
+    await expect(page.locator('.region-list')).toHaveAttribute('aria-busy', 'false');
+    await expect(page.locator('.map-card')).toBeInViewport();
+  }
+
+  await tapMap(page);
+  await expect(page.locator('.is-selected')).toBeInViewport();
+});
+
+test('on a phone, a tap on the map waits for the numbers of its year', async ({ page }) => {
+  let release;
+  const held = new Promise((resolve) => {
+    release = resolve;
+  });
+
+  await page.route('**/api/years/2015.json', async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.setViewportSize(PHONE);
+  await open(page, '/');
+
+  const year = page.getByLabel('Tahun');
+  const first = await year.inputValue();
+
+  await year.selectOption('2015');
+  await tapMap(page);
+  await expect(page.locator('.map-card')).toBeInViewport();
+
+  // Back to the year that is here already.
+  await year.selectOption(first);
+  await expect(page.locator('.is-selected')).toBeInViewport();
+
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await year.selectOption('2015');
+  await page.locator('.map-canvas canvas').click({ position: { x: 150, y: 216 } });
+  await expect(page.locator('.map-card')).toBeInViewport();
+  release();
+  await expect(page.locator('.region-list')).toHaveAttribute('aria-busy', 'false');
+  await expect(page.locator('.is-selected')).toBeInViewport();
+});
+
+test('on a phone, a region that the reader opens in the list shows its details', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+  await open(page, '/');
+
+  // The last row above the menu.
+  const row = page.locator('.region-list > li').nth(9);
+
+  await row.evaluate((item) => window.scrollBy(0, item.getBoundingClientRect().bottom - window.innerHeight + 60));
+  await row.getByRole('button').click();
+  await expect
+    .poll(async () => {
+      const link = await row.getByRole('link').boundingBox();
+
+      return link.y + link.height;
+    })
+    .toBeLessThan(PHONE.height - 60);
+});
+
 test('no page is wider than a phone', async ({ page }) => {
   await page.setViewportSize(PHONE);
 
