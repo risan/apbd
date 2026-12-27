@@ -279,3 +279,9 @@ test('the limit on staff pay is there only since its law, and not when the year 
   await expect(page.locator('.region-list > li')).toHaveCount(508);
   await expect(page.locator('.map-panel')).not.toContainText('batas 30%');
 });
+
+test('a base map that never answers does not keep the map empty', async ({ page }) => {
+  await page.route('https://tiles.openfreemap.org/**', () => {});
+  await page.goto('/');
+  await expect(page.locator('.maplibregl-canvas')).toBeVisible({ timeout: 8000 });
+});
