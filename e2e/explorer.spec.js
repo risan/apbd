@@ -1,3 +1,4 @@
+import { doubtful, isPreliminaryYear, LAST_FULL_YEAR, newestYearOf, regions, years } from '../src/lib/data.js';
 import { expect, PHONE, test } from './fixtures.js';
 
 // Before the scripts start, a choice does nothing.
@@ -59,7 +60,7 @@ test('a year that fails never shows the numbers of another year', async ({ page 
   await page.getByLabel('Tahun').selectOption('2019');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.locator('.region-list')).toHaveCount(0);
-  await expect(page.locator('.map-legend')).not.toContainText('2025');
+  await expect(page.locator('.map-legend')).not.toContainText(String(LAST_FULL_YEAR));
 
   // Other borders load well, but the year is still not here.
   await page.getByRole('button', { name: 'Provinsi', exact: true }).click();
@@ -67,7 +68,7 @@ test('a year that fails never shows the numbers of another year', async ({ page 
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.locator('.region-list')).toHaveCount(0);
 
-  await page.getByLabel('Tahun').selectOption('2025');
+  await page.getByLabel('Tahun').selectOption(String(LAST_FULL_YEAR));
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.locator('.region-list > li')).toHaveCount(38);
 });
@@ -148,28 +149,49 @@ test('no page is wider than a phone', async ({ page }) => {
   }
 });
 
-test('a report that is wrong at the ministry has no numbers, and the page of the region says why', async ({ page }) => {
-  await open(page, '/?daerah=64.72');
-  await expect(page.locator('.is-selected')).toContainText('Tidak ada data yang bisa dipercaya');
+test('a report that looks wrong has no numbers, and the page of the region says why', async ({ page }) => {
+  const report = doubtful.find(({ year }) => year === LAST_FULL_YEAR);
 
-  await page.getByRole('link', { name: 'Rincian Kota Samarinda' }).click();
-  await expect(page.locator('.notice')).toContainText('Laporan 2025 daerah ini');
-  await expect(page.locator('.lede')).toContainText('Pada 2024');
-  await expect(page.locator('.history tbody tr').nth(1)).toContainText('Tidak ada data yang bisa dipercaya');
-  await page.locator('.notice').getByRole('link').click();
+  test.skip(!report, 'All reports of the last year look right.');
+
+  const { code, name } = regions.find((region) => region.code === report.code);
+
+  await open(page, `/?daerah=${code}`);
+  await expect(page.locator('.is-selected')).toContainText('Tidak ada data yang layak dipakai');
+
+  await page.getByRole('link', { name: `Rincian ${name}` }).click();
+  await expect(page.locator('.notice').first()).toContainText(`Laporan ${LAST_FULL_YEAR} daerah ini`);
+  await expect(page.locator('.lede')).toContainText(`Pada ${newestYearOf(code)}`);
+  await expect(page.locator('.history tr', { hasText: new RegExp(`^\\s*${LAST_FULL_YEAR}`) })).toContainText(
+    'Tidak ada data yang layak dipakai',
+  );
+  await page.locator('.notice').first().getByRole('link').click();
   await expect(page.locator('#laporan')).toBeInViewport();
 });
 
-test('the map says when a year is preliminary, and shows the limit only since its law', async ({ page }) => {
-  await open(page, '/');
-  await expect(page.locator('.map-panel')).toContainText('batas 30%');
+test('the map says when a year is preliminary', async ({ page }) => {
+  const year = years.find(isPreliminaryYear);
+
+  test.skip(!year, 'No year is preliminary.');
+  await open(page, '/?tahun=2019');
   await expect(page.locator('.notice')).toHaveCount(0);
 
-  await page.getByLabel('Tahun').selectOption('2023');
-  await expect(page.locator('.map-legend')).toContainText('2023 (sementara)');
-  await expect(page.locator('.notice')).toContainText('Angka 2023 masih sementara');
+  await page.getByLabel('Tahun').selectOption(String(year));
+  await expect(page.locator('.map-legend')).toContainText(`${year} (sementara)`);
+  await expect(page.locator('.notice')).toContainText(`Angka ${year} tampak masih sementara`);
+});
+
+test('the limit on staff pay is there only since its law, and not when the year fails', async ({ page }) => {
+  await page.route('**/api/years/2021.json', (route) => route.fulfill({ status: 500 }));
+  await open(page, '/?tahun=2024');
+  await expect(page.locator('.map-panel')).toContainText('batas 30%');
 
   await page.getByLabel('Tahun').selectOption('2021');
-  await expect(page.locator('.map-legend')).toContainText('2021');
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page.locator('.map-panel')).not.toContainText('batas 30%');
+
+  await page.unroute('**/api/years/2021.json');
+  await page.getByRole('button', { name: 'Coba lagi' }).click();
+  await expect(page.locator('.region-list > li')).toHaveCount(508);
   await expect(page.locator('.map-panel')).not.toContainText('batas 30%');
 });

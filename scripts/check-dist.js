@@ -2,8 +2,9 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { strFromU8, unzipSync } from 'fflate';
 import { doorJson, doorRegions, regionJson, yearJson } from '../src/lib/api.js';
-import { regions, years } from '../src/lib/data.js';
+import { newestYearOf, regions, years } from '../src/lib/data.js';
 import { csvOf, FILES } from '../src/lib/downloads.js';
+import * as m from '../src/paraglide/messages.js';
 
 // Cloudflare's free plan allows 20,000 files per deployment and 25 MiB per file.
 const MAX_FILES = 19000;
@@ -68,10 +69,19 @@ if (wrong.length > 0) {
 // The card on Wilayah ID and the page that it opens have the same numbers.
 for (const region of doorRegions) {
   const { url, figures } = doorJson(region);
+  const year = newestYearOf(region.code);
 
   for (const [locale, address] of Object.entries(url)) {
     const page = readFileSync(path.join(DIST_DIR, new URL(address).pathname, 'index.html'), 'utf8');
-    const missing = figures.find(({ value }) => !page.includes(`>${value[locale]}<`));
+    const shown = new Map(
+      [...page.matchAll(/<dt[^>]*>([^<]*)<\/dt>\s*<dd[^>]*>([^<]*)</g)].map(([, label, value]) => [
+        label,
+        value.trim(),
+      ]),
+    );
+    const missing = page.includes(m.spending_title({ year }, { locale }))
+      ? figures.find(({ label, value }) => shown.get(label[locale]) !== value[locale])
+      : { label: { en: 'year' } };
 
     if (missing) {
       console.error(`${address} does not have the ${missing.label.en} of the card on Wilayah ID.`);

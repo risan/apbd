@@ -2,7 +2,7 @@
 import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { summarize } from './budget.js';
-import { balanceGapOf, isPreliminary, problemOf } from './checks.js';
+import { balanceGapOf, hasWrongTotal, isPreliminary, problemOfActual, problemOfPlan } from './checks.js';
 import { parseCsv } from './csv.js';
 
 export const DATA_DIR = path.resolve('data');
@@ -44,8 +44,8 @@ const budgets = new Map(
   }),
 );
 
-// The last year with final numbers: what the regions really received and spent. A newer year has its plan. The reports are
-// audited until June, and the councils approve them until September.
+// The last year with final numbers: what the regions really received and spent. A newer year has its plan. By
+// law, the reports are audited and the councils have approved them before this month.
 const FINAL_MONTH = '10';
 
 export const lastFullYear = (date) => years.findLast((year) => date >= `${year + 1}-${FINAL_MONTH}`);
@@ -61,29 +61,42 @@ const summaries = new Map(
   ]),
 );
 
-const problems = new Map();
-const preliminary = new Set();
+const keyOf = (code, year) => `${code} ${year}`;
+const finalYears = years.filter((year) => year <= LAST_FULL_YEAR);
+const problems = new Map(
+  years.flatMap((year) =>
+    [...budgets.get(year)].map(([code, budget]) => [
+      keyOf(code, year),
+      finalYears.includes(year) ? problemOfActual(budget, budgets.get(year + 1)?.get(code)) : problemOfPlan(budget),
+    ]),
+  ),
+);
+// Only the reports without another problem say what is usual, so this comes after all of them.
+const wrongTotals = finalYears.flatMap((year) =>
+  [...budgets.get(year)]
+    .filter(([code, budget]) => {
+      const around = [year - 2, year - 1, year + 1, year + 2]
+        .filter((item) => finalYears.includes(item) && problems.get(keyOf(code, item)) === null)
+        .map((item) => budgets.get(item).get(code));
 
-for (const year of years.filter((item) => item <= LAST_FULL_YEAR)) {
-  const next = budgets.get(year + 1);
-  const around = [year - 2, year - 1, year + 1, year + 2].filter((item) => budgets.has(item) && item <= LAST_FULL_YEAR);
-  const gaps = [];
+      return !problems.get(keyOf(code, year)) && hasWrongTotal(budget, budgets.get(year + 1)?.get(code), around);
+    })
+    .map(([code]) => keyOf(code, year)),
+);
 
-  for (const [code, budget] of budgets.get(year)) {
-    const others = around.map((item) => budgets.get(item).get(code)).filter(Boolean);
-
-    problems.set(`${code} ${year}`, problemOf(budget, next?.get(code), others));
-    gaps.push(balanceGapOf(budget, next?.get(code)));
-  }
-
-  if (isPreliminary(gaps)) {
-    preliminary.add(year);
-  }
+for (const key of wrongTotals) {
+  problems.set(key, 'total');
 }
 
+const gapsOf = (year) =>
+  [...budgets.get(year)].map(([code, budget]) => balanceGapOf(budget, budgets.get(year + 1)?.get(code)));
+const preliminary = new Set(finalYears.filter((year) => isPreliminary(gapsOf(year))));
+
+// The reports of the last year whose balance cannot be checked, because the next one does not have its start yet.
+export const uncheckedBalances = gapsOf(LAST_FULL_YEAR).filter((gap) => gap === null).length;
 export const isPreliminaryYear = (year) => preliminary.has(year);
 
-// The reports that cannot be right. Their numbers are only in the CSV files, and in the lines of a region.
+// The reports that look wrong. Their numbers are only in the CSV files, and in the lines of a region.
 export const doubtful = [...problems]
   .filter(([, problem]) => problem)
   .map(([key, problem]) => {
@@ -93,12 +106,12 @@ export const doubtful = [...problems]
   });
 export const checkedReports = problems.size;
 
-// Null when the ministry has no budget, or one that cannot be right. So a summary always has all its shares.
+// Null when the ministry has no budget, or one that looks wrong. So a summary always has all its shares.
 export function summaryOf(code, year) {
   const summary = summaries.get(year).get(code);
   const isComplete = summary?.staffShare > 0 && summary.capitalShare > 0 && summary.income > 0;
 
-  return isComplete && !problems.get(`${code} ${year}`) ? summary : null;
+  return isComplete && !problems.get(keyOf(code, year)) ? summary : null;
 }
 
 // The newest year with final numbers of a region.

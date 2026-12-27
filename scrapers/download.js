@@ -22,7 +22,7 @@ async function save(file, text) {
 }
 
 async function codesOf(path, file) {
-  if (!existsSync(RAW + file)) {
+  if (!existsSync(RAW + file) || !isList(await readFile(RAW + file, 'utf8'))) {
     await save(file, await request(path, isList));
   }
 

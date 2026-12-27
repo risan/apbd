@@ -1,71 +1,96 @@
-// Finds the reports of the ministry that cannot be right. The ministry publishes what each region sends, also when a
-// part is missing or everything is counted twice.
+// Finds the reports of the ministry that look wrong. The ministry publishes what each region sends, also when a part is
+// missing or everything is counted twice.
 import { groupsOf, medianOf, SPENDING } from './budget.js';
 
-// The end of a year must be the start of the next one. Most reports fit to the rupiah.
+// The end of a year must be the start of the next one, and the money of a plan must be enough for it.
 const BALANCE_LIMIT = 0.05;
 const EXACT_BALANCE = 0.001;
 // Every region pays staff, buys things and invests: the lowest share of staff is 2%, in a new province.
 const LOWEST_SHARES = { staff: 0.01, goods: 0.001, capital: 0.001 };
 // A total this far from the plan and also from the years around it.
 const TOTAL_LIMITS = [0.6, 1.5];
-// A region can have a very good year, and its balance fits then. But never this good.
+// One total can be very high in a good year, and its balance fits then. But never this high.
 const IMPOSSIBLE_TOTAL = 2;
 
-const actualOf = (budget, id) => budget?.get(id)?.actual ?? 0;
-const isFar = (ratio) => ratio < TOTAL_LIMITS[0] || ratio > TOTAL_LIMITS[1];
+const amountOf = (budget, id, field = 'actual') => budget?.get(id)?.[field] ?? 0;
+// Some reports have what goes out below zero.
+const leftOf = (budget, field) =>
+  amountOf(budget, 'income', field) -
+  amountOf(budget, 'spending', field) +
+  amountOf(budget, 'financing-in', field) -
+  Math.abs(amountOf(budget, 'financing-out', field));
 
 // The gap between the money that is left and the start of the next report, as a part of the spending. Null when the next
 // report does not have its start yet.
 export function balanceGapOf(budget, next) {
-  const start = Math.abs(actualOf(next, 'carried-over'));
+  const start = amountOf(next, 'carried-over');
 
   if (!start) {
     return null;
   }
 
-  const left =
-    actualOf(budget, 'income') -
-    actualOf(budget, 'spending') +
-    actualOf(budget, 'financing-in') -
-    Math.abs(actualOf(budget, 'financing-out'));
-  // The next report can be the one that is wrong: some have the start twice, or right only in the plan.
-  const starts = [start, start / 2, Math.abs(next.get('carried-over').plan)].filter((amount) => amount > 0);
+  const gapTo = (amount) => Math.abs(leftOf(budget, 'actual') - amount) / amountOf(budget, 'spending');
+  // The next report can be the one that is wrong: some have the start twice, with the other sign, or right only in the
+  // plan. That is certain only when the numbers fit then.
+  const mistakes = [-start, start / 2, amountOf(next, 'carried-over', 'plan')].filter(Boolean).map(gapTo);
+  const corrected = Math.min(...mistakes);
 
-  return Math.min(...starts.map((amount) => Math.abs(left - amount))) / actualOf(budget, 'spending');
+  return corrected <= EXACT_BALANCE ? Math.min(gapTo(start), corrected) : gapTo(start);
 }
 
-// Why the actual numbers of a report cannot be right, or null. `around` has the reports of the years next to it.
-export function problemOf(budget, next, around) {
-  const spending = actualOf(budget, 'spending');
-  const isMissing = groupsOf(budget, 'spending', SPENDING, 'actual').some(
-    ({ id, amount }) => id in LOWEST_SHARES && !(amount / spending > LOWEST_SHARES[id]),
-  );
+function hasMissingPart(budget, field) {
+  const spending = amountOf(budget, 'spending', field);
 
-  if (isMissing || !(spending > 0) || !(actualOf(budget, 'income') > 0)) {
+  return (
+    !(spending > 0) ||
+    !(amountOf(budget, 'income', field) > 0) ||
+    groupsOf(budget, 'spending', SPENDING, field).some(
+      ({ id, amount }) => id in LOWEST_SHARES && !(amount / spending > LOWEST_SHARES[id]),
+    )
+  );
+}
+
+// A plan must have the money for its spending, and must not leave any.
+export const isPlanBalanced = (budget) =>
+  Math.abs(leftOf(budget, 'plan')) <= BALANCE_LIMIT * amountOf(budget, 'spending', 'plan');
+
+export function problemOfPlan(budget) {
+  if (hasMissingPart(budget, 'plan')) {
     return 'missing';
   }
 
-  const gap = balanceGapOf(budget, next);
+  return isPlanBalanced(budget) ? null : 'plan';
+}
 
-  if (gap !== null && gap > BALANCE_LIMIT) {
-    return 'balance';
+// Why the actual numbers of a report look wrong, or null.
+export function problemOfActual(budget, next) {
+  if (hasMissingPart(budget, 'actual')) {
+    return 'missing';
   }
 
-  const isWrongTotal = ['income', 'spending'].some((id) => {
-    const amount = actualOf(budget, id);
-    const ofPlan = amount / budget.get(id).plan;
-    const usual = medianOf(around.map((other) => actualOf(other, id)));
+  return balanceGapOf(budget, next) > BALANCE_LIMIT ? 'balance' : null;
+}
 
-    return (
-      usual !== null &&
-      isFar(ofPlan) &&
-      isFar(amount / usual) &&
-      (ofPlan > IMPOSSIBLE_TOTAL || gap === null || gap > EXACT_BALANCE)
-    );
+// `around` has the good reports of the years next to it.
+export function hasWrongTotal(budget, next, around) {
+  if (!around.length) {
+    return false;
+  }
+
+  const gap = balanceGapOf(budget, next);
+  const ratios = ['income', 'spending'].map((id) => {
+    const amount = amountOf(budget, id);
+
+    return [amount / amountOf(budget, id, 'plan'), amount / medianOf(around.map((other) => amountOf(other, id)))];
   });
+  const far = ratios.filter((pair) => pair.every((ratio) => ratio < TOTAL_LIMITS[0] || ratio > TOTAL_LIMITS[1]));
 
-  return isWrongTotal ? 'total' : null;
+  // When everything is counted twice, the money that is left is too, and that can be too little to see in the balance.
+  return (
+    ratios.every((pair) => pair.every((ratio) => ratio > TOTAL_LIMITS[1])) ||
+    far.some(([ofPlan]) => ofPlan > IMPOSSIBLE_TOTAL) ||
+    (far.length > 0 && !(gap !== null && gap <= EXACT_BALANCE))
+  );
 }
 
 // In a year with final reports, most of them fit the next year exactly.

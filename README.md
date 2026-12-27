@@ -29,11 +29,11 @@ The columns of the CSV of a year:
 ## Before You Use It
 
 - **The plan is usually the first budget of the year**, before the changes during the year. So the actual number can be more than 100% of it.
-- **A year is final from October of the next one.** By then the reports are audited, and the regional councils have approved them. Before that, the site and `/api/years/` use the plan, and `numbers` says which one it is.
-- **2023 is preliminary.** On the portal, only 6% of its reports fit the next year exactly, and in the other years about 75 to 95% do. The final numbers can differ by a few percent. `preliminary` in the JSON files says so.
+- **A year is final from October of the next one.** By law, the reports are audited and approved by the regional councils by then. We cannot see that for each region. Before that, the site and `/api/years/` use the plan, and `numbers` says which one it is.
+- **2023 looks preliminary.** On the portal, 6% of its reports fit the start of the next year to 0.1% of the spending. In the other years, 77 to 95% do. So the final reports can be different. `preliminary` in the JSON files says so.
 - **The lines changed in 2016.** Lines with the same meaning have the same id in all years. Some exist only until 2015, such as `staff-indirect` and `staff-direct`, which together are `staff` today.
 - **Do not add a province to its cities and regencies.** Some money of the province goes on to them, so it would count twice.
-- **The net financing is not here.** On the portal it is 0 when a region has only one of its two sides, and until 2015 it adds what goes out. `financing-in` minus `financing-out` is right.
+- **The net financing is not here.** On the portal it is 0 when a region has only one of its two sides, and until 2015 it adds what goes out. Use `financing-in` minus the absolute value of `financing-out`: a few reports, such as Kabupaten Banyumas in 2021, have what goes out below zero.
 - **Some numbers of Papua are rounded.** For the regions that moved to a new province in 2022, the portal cannot make the files of the years before. We read its page instead, which rounds to 10 million rupiah.
 - **The cities of Jakarta have no budget of their own.** Only the province has one.
 - **A region without a row has no budget at the ministry in that year.** Most of these did not exist yet.
@@ -44,15 +44,16 @@ The columns of the CSV of a year:
 
 **The copy is right.** `scrapers/build.js` saves nothing when a file has a line that it does not know or an empty cell, when the parts of a budget do not add up to its total, when all regions together are not the national total of the ministry, or when a budget that was there before is gone.
 
-**The report is right.** The ministry publishes what a region sends, also when it is wrong. `src/lib/checks.js` finds these reports on every build:
+**The report looks right.** The ministry publishes what a region sends, also when it is wrong. `src/lib/checks.js` finds these reports on every build:
 
-- `missing`: no staff pay, goods or investment.
-- `balance`: the money left at the end of the year is not the opening balance in the next report. The gap is more than 5% of the spending.
+- `missing`: no or almost no staff pay, goods or investment.
+- `balance`: the money left at the end of the year is not the opening balance in the next report. The gap is more than 5% of the spending. When the next report clearly has the mistake, and the numbers fit without it, the report passes.
 - `total`: the income or the spending is far from the plan and also from the years around it. For example, the portal has everything twice for Kota Samarinda in 2025.
+- `plan`: the money in a plan is not enough for its spending, or a part of it is left. The gap is more than 5% of the spending.
 
-A smaller mistake can still be there.
+A smaller mistake can still be there. For the newest year, the next report does not always have its opening balance yet, and then nothing can be said about the balance.
 
-**The numbers are those of the regions.** We compared some with what the regions or their auditor published: [DKI Jakarta 2025](https://www.antaranews.com/berita/5598747/apbd-2025-pad-dki-jakarta-capai-rp5122-triliun), [Kota Surabaya 2025](https://surabaya.go.id/id/berita/25320/pemkot-surabaya-bukukan-si-lpa-2025-rp-516-miliar-wali-kota-eri-pad-2026-on-the-track), [Kota Bandung 2025](https://terasbandung.com/2026/07/10/belanja-daerah-rp749-triliun-dan-pad-rp379-triliun-ini-laporan-keuangan-kota-bandung-2025), [Minahasa Utara 2024](https://pasal.id/peraturan/perda/perda-kab-minahasa-utara-1-2025), [Badung 2024](https://baliprawara.com/bupati-adi-arnawa-sampaikan-penjelasan-raperda-pertanggungjawaban-apbd-2024/) and [Jawa Barat 2019](https://www.bpk.go.id/assets/files/otherpub/2020/otherpub__2020_1603673448.pdf).
+**Some numbers are compared with other sources.** We compared these with what the regions or their auditor published: [DKI Jakarta 2025](https://www.antaranews.com/berita/5598747/apbd-2025-pad-dki-jakarta-capai-rp5122-triliun), [Kota Surabaya 2025](https://surabaya.go.id/id/berita/25320/pemkot-surabaya-bukukan-si-lpa-2025-rp-516-miliar-wali-kota-eri-pad-2026-on-the-track), [Kota Bandung 2025](https://terasbandung.com/2026/07/10/belanja-daerah-rp749-triliun-dan-pad-rp379-triliun-ini-laporan-keuangan-kota-bandung-2025), [Minahasa Utara 2024](https://pasal.id/peraturan/perda/perda-kab-minahasa-utara-1-2025), [Badung 2024](https://baliprawara.com/bupati-adi-arnawa-sampaikan-penjelasan-raperda-pertanggungjawaban-apbd-2024/) and [Jawa Barat 2019](https://www.bpk.go.id/assets/files/otherpub/2020/otherpub__2020_1603673448.pdf).
 
 ## Run Locally
 

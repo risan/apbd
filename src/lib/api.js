@@ -86,7 +86,9 @@ export function doorJson(region) {
   return {
     code: region.code,
     url: inEach((locale) => ORIGIN + localizeHref(`/daerah/${region.slug}/`, locale)),
-    note: inEach((locale) => m.door_note({ year }, { locale })),
+    note: inEach((locale) =>
+      isPreliminaryYear(year) ? m.door_note_preliminary({ year }, { locale }) : m.door_note({ year }, { locale }),
+    ),
     figures: [
       {
         label: inEach((locale) => m.spending({}, { locale })),

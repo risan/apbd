@@ -1,7 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import { FIRST_YEAR_PER_PERSON } from '../../../lib/measures.js';
-import { checkedReports, doubtful, isPreliminaryYear, LAST_FULL_YEAR, years } from '../../../lib/data.js';
+import { checkedReports, doubtful, isPreliminaryYear, LAST_FULL_YEAR, uncheckedBalances, years } from '../../../lib/data.js';
 import { formatNumber } from '../../../lib/format.js';
 import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
 import * as m from '../../../paraglide/messages.js';
@@ -27,6 +27,9 @@ const news = anchor('https://news.ddtc.co.id/berita/nasional/1821458/ruu-apbn-20
     <p set:html={m.source_terms({ link: terms })} />
     <h2 id="laporan">{m.source_doubt_title()}</h2>
     <p>{m.source_doubt()}</p>
+    <p>{m.source_doubt_exact()}</p>
+    {uncheckedBalances > 0 && <p>{m.source_doubt_open({ year: LAST_FULL_YEAR, next: LAST_FULL_YEAR + 1, count: uncheckedBalances })}</p>}
+    <p>{m.source_doubt_other()}</p>
     <p set:html={m.source_doubt_count({ count: doubtful.length, total: formatNumber(checkedReports, locale), link: anchor(localizeHref('/download/', locale), 'doubtful.csv') })} />
     <h2>{m.source_years_title()}</h2>
     <p>{m.source_years({ year: LAST_FULL_YEAR })}</p>

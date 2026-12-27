@@ -2,6 +2,7 @@
 import Base from '../../../layouts/Base.astro';
 import Groups from '../../../components/Groups.astro';
 import { accountsOf } from '../../../lib/accounts.js';
+import { isPlanBalanced } from '../../../lib/checks.js';
 import { groupsOf, INCOME, medianOf, SPENDING } from '../../../lib/budget.js';
 import { budgetOf, doubtful, fieldOf, isPreliminaryYear, isProvince, LAST_FULL_YEAR, newestYearOf, peersOf, regions, summaryOf, years } from '../../../lib/data.js';
 import { formatNumber, formatRupiah, formatShare } from '../../../lib/format.js';
@@ -61,7 +62,11 @@ const lede = summary
     })
   : m.no_data();
 const figures = summary && [
-  [m.spending(), formatRupiah(summary.spending, locale), m.of_plan({ share: formatShare(summary.planUsed, locale) })],
+  [
+    m.spending(),
+    formatRupiah(summary.spending, locale),
+    isPlanBalanced(budgetOf(code, year)) ? m.of_plan({ share: formatShare(summary.planUsed, locale) }) : '',
+  ],
   [m.income(), formatRupiah(summary.income, locale), ''],
   ...[
     [m.measure_staff(), 'staffShare'],
@@ -100,6 +105,7 @@ const intro = isProvince(region)
   <p class="lede">{lede}</p>
   <p class="muted small" set:html={intro} />
   {isLate && <p class="notice" set:html={m.region_late({ missing: LAST_FULL_YEAR, year, link: anchor(localizeHref('/sources/#laporan', locale), m.limit_link()) })} />}
+  {isPreliminaryYear(year) && <p class="notice">{m.preliminary_note({ year })}</p>}
   <p class="actions">
     <a class="btn" href={localizeHref(`/?${mapQuery}`, locale)}><Fragment set:html={icon('map-pin', { size: 15 })} />{m.view_map()}</a>
     <a class="btn" href={`/api/regions/${code}.json`} data-pagepulse-click="Download data"><Fragment set:html={icon('download', { size: 15 })} />JSON</a>

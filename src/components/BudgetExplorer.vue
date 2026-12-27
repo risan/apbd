@@ -277,7 +277,11 @@ onMounted(getBorders);
         {{ labels.explain[measure] }}
         <strong v-if="!yearFailed">{{ labels.median.replaceAll('{year}', numbers.year) }} {{ format(median) }}.</strong>
       </p>
-      <p v-if="measure === 'staff' && numbers.year >= LIMIT_YEAR" class="muted small" v-html="labels.limitNote"></p>
+      <p
+        v-if="isCurrent && measure === 'staff' && numbers.year >= LIMIT_YEAR"
+        class="muted small"
+        v-html="labels.limitNote"
+      ></p>
       <p v-if="status && !yearFailed" class="notice">{{ status.note.replaceAll('{year}', numbers.year) }}</p>
       <div class="list-tools">
         <input v-model="search" type="search" :placeholder="labels.search" :aria-label="labels.search" />

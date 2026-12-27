@@ -1,7 +1,7 @@
 // No test here asks the real portal: `fetch` is replaced in all of them.
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { isList, isWorkbook, request, requestBudget } from './portal.js';
+import { isEmptyPage, isList, isWorkbook, PAGE_ROW, request, requestBudget } from './portal.js';
 
 const FILE = '<Workbook></Workbook>';
 const PAGE = '<html>Keterangan: Data</html>';
@@ -90,4 +90,14 @@ test('an error or half a list is not a list', () => {
   assert.ok(!isList('{}'));
   assert.ok(!isList('["Kab. Bandung"]'));
   assert.ok(!isList('{"error":{"code":500}}'));
+  assert.ok(!isList('{"error":"temporarily unavailable"}'));
+  assert.ok(!isList('"maintenance"'));
+  assert.ok(!isList('{"01":"   "}'));
+});
+
+test('a page with a budget is never an empty page', () => {
+  const notice = '<p>Keterangan: Dataset dapat diunduh dalam format excel</p>';
+
+  assert.ok(isEmptyPage(`<html>${notice}</html>`));
+  assert.ok(!isEmptyPage(`<html>${notice}${PAGE_ROW}><td>Pendapatan</td></html>`));
 });

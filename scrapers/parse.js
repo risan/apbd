@@ -1,11 +1,10 @@
 import { WRONG_LINES, accountsOf, isOldFormat } from '../src/lib/accounts.js';
-import { isEmptyPage } from './portal.js';
+import { isEmptyPage, PAGE_ROW } from './portal.js';
 
 // Every budget has these lines.
 const REQUIRED = ['income', 'spending'];
 const HEADER = ['Akun', 'Anggaran', 'Realisasi', 'Persentase'];
 const CELL = /<Data[^>]*>(.*?)<\/Data>/gs;
-const PAGE_ROW = '<tr class="text-left"';
 const NUMBER = /^-?\d+(\.\d+)?(E[+-]?\d+)?$/;
 const PERCENTAGE = /^-?\d+(,\d+)*(\.\d+)?$/;
 
@@ -25,7 +24,7 @@ export function readFile(xml) {
 
 // The page of a budget has the same lines in billions, with two decimals: "1.525,34 M" is 1,525,340,000,000.
 export function readPage(html) {
-  if (isEmptyPage(html) && !html.includes(PAGE_ROW)) {
+  if (isEmptyPage(html)) {
     return [HEADER];
   }
 

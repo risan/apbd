@@ -16,11 +16,18 @@ const sleep = (time) => new Promise((resolve) => setTimeout(resolve, time));
 export function isList(text) {
   try {
     const list = JSON.parse(text);
-    const names = Object.values(list);
 
-    return Array.isArray(list)
-      ? !names.length
-      : names.length > 0 && names.every((name) => name && typeof name === 'string');
+    if (Array.isArray(list)) {
+      return !list.length;
+    }
+
+    const entries = Object.entries(list);
+
+    return (
+      typeof list === 'object' &&
+      entries.length > 0 &&
+      entries.every(([code, name]) => /^(\d\d|--)$/.test(code) && typeof name === 'string' && name.trim() !== '')
+    );
   } catch {
     return false;
   }
@@ -30,7 +37,9 @@ export const isWorkbook = (text) => text.trimEnd().endsWith('</Workbook>');
 export const isPage = (text) => text.includes('Keterangan:') && text.trimEnd().endsWith('</html>');
 // The page has this notice in the place of the table when there is no budget, as for a regency before it was founded. A
 // portal in trouble can show it too, so `build.js` must find the national total without this region.
-export const isEmptyPage = (text) => isPage(text) && text.includes('Dataset dapat diunduh dalam format excel');
+export const PAGE_ROW = '<tr class="text-left"';
+export const isEmptyPage = (text) =>
+  isPage(text) && text.includes('Dataset dapat diunduh dalam format excel') && !text.includes(PAGE_ROW);
 // The portal can fail after it sent the first line of a file. The status is 200 then, and the error is in the file.
 const isBroken = (text) => text.includes('<title>Server Error</title>');
 
