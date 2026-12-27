@@ -1,0 +1,110 @@
+// The lines of a budget (APBD). The ministry had other names and groups until 2015, so each line has one id for all years.
+// `parent` is the line that includes it. Runs both at build time and in the browser.
+const NEW = [
+  ['income', null, 'Pendapatan Daerah'],
+  ['own', 'income', 'PAD'],
+  ['tax', 'own', 'Pajak Daerah'],
+  ['fees', 'own', 'Retribusi Daerah'],
+  ['assets', 'own', 'Hasil Pengelolaan Kekayaan Daerah yang Dipisahkan'],
+  ['own-other', 'own', 'Lain-Lain PAD yang Sah'],
+  ['central', 'income', 'TKDD', 'Pendapatan Transfer Pemerintah Pusat'],
+  ['income-other', 'income', 'Pendapatan Lainnya'],
+  ['regional', 'income-other', 'Pendapatan Transfer Antar Daerah'],
+  ['income-grants', 'income-other', 'Pendapatan Hibah'],
+  ['emergency', 'income-other', 'Dana Darurat'],
+  ['income-rest', 'income-other', 'Lain-lain Pendapatan Sesuai dengan Ketentuan Peraturan Perundang-Undangan'],
+  ['spending', null, 'Belanja Daerah'],
+  ['staff', 'spending', 'Belanja Pegawai', 'Belanja Pegawai'],
+  ['goods', 'spending', 'Belanja Barang dan Jasa', 'Belanja Barang dan Jasa', 'Belanja Barang Jasa'],
+  ['capital', 'spending', 'Belanja Modal', 'Belanja Modal'],
+  ['spending-other', 'spending', 'Belanja Lainnya'],
+  ['shares', 'spending-other', 'Belanja Bagi Hasil'],
+  ['aid', 'spending-other', 'Belanja Bantuan Keuangan'],
+  ['interest', 'spending-other', 'Belanja Bunga'],
+  ['subsidies', 'spending-other', 'Belanja Subsidi'],
+  ['grants', 'spending-other', 'Belanja Hibah'],
+  ['social', 'spending-other', 'Belanja Bantuan Sosial'],
+  ['spending-rest', 'spending-other', 'Belanja Lainnya'],
+  ['unexpected', 'spending-other', 'Belanja Tidak Terduga'],
+  ['financing-in', null, 'Penerimaan Pembiayaan Daerah'],
+  ['carried-over', 'financing-in', 'Sisa Lebih Perhitungan Anggaran Tahun Sebelumnya'],
+  ['reserve-out', 'financing-in', 'Pencairan Dana Cadangan'],
+  ['asset-sales', 'financing-in', 'Penjualan Kekayaan Daerah yang Dipisahkan'],
+  ['loans-in', 'financing-in', 'Penerimaan Pinjaman Daerah'],
+  ['repaid-to-us', 'financing-in', 'Penerimaan Kembali Pemberian Pinjaman Daerah'],
+  [
+    'financing-in-rest',
+    'financing-in',
+    'Penerimaan Pembiayaan Lainnya Sesuai dengan Ketentuan Peraturan Perundang-Undangan',
+  ],
+  ['financing-out', null, 'Pengeluaran Pembiayaan Daerah'],
+  ['reserve-in', 'financing-out', 'Pembentukan Dana Cadangan'],
+  ['invested', 'financing-out', 'Penyertaan Modal Daerah'],
+  ['debt-repaid', 'financing-out', 'Pembayaran Cicilan Pokok Utang yang Jatuh Tempo'],
+  ['lent', 'financing-out', 'Pemberian Pinjaman Daerah'],
+  [
+    'financing-out-rest',
+    'financing-out',
+    'Pengeluaran Pembiayaan Lainnya Sesuai dengan Ketentuan Peraturan Perundang-Undangan',
+  ],
+];
+
+// Until 2015.
+const OLD = [
+  ['income', null, 'Pendapatan'],
+  ['own', 'income', 'PAD'],
+  ['tax', 'own', 'Pajak Daerah'],
+  ['fees', 'own', 'Retribusi Daerah'],
+  ['assets', 'own', 'Hasil Pengelolaan Kekayaan Daerah yang Dipisahkan'],
+  ['own-other', 'own', 'Lain-Lain PAD yang Sah'],
+  ['balancing', 'income', 'Dana Perimbangan'],
+  ['revenue-share', 'balancing', 'DBH'],
+  ['general-fund', 'balancing', 'DAU'],
+  ['special-fund', 'balancing', 'DAK'],
+  ['old-other', 'income', 'Pendapatan Lainnya'],
+  ['income-grants', 'old-other', 'Hibah'],
+  ['emergency', 'old-other', 'Dana Darurat'],
+  ['regional-share', 'old-other', 'Bagi Hasil Provinsi atau Pemda Lain'],
+  ['autonomy', 'old-other', 'Dana Penyesuaian dan Otsus'],
+  ['regional-aid', 'old-other', 'Bantuan Keuangan'],
+  ['income-rest', 'old-other', 'Pendapatan Lainnya'],
+  ['spending', null, 'Belanja'],
+  ['indirect', 'spending', 'Belanja Tidak Langsung'],
+  ['staff-indirect', 'indirect', 'Belanja Pegawai Tidak Langsung'],
+  ['direct', 'spending', 'Belanja Langsung'],
+  ['interest', 'indirect', 'Belanja Bunga'],
+  ['staff-direct', 'direct', 'Belanja Pegawai Langsung'],
+  ['goods', 'direct', 'Belanja Barang Jasa'],
+  ['capital', 'direct', 'Belanja Modal'],
+  ['subsidies', 'indirect', 'Belanja Subsidi'],
+  ['grants', 'indirect', 'Belanja Hibah'],
+  ['social', 'indirect', 'Belanja Bantuan Sosial'],
+  ['shares', 'indirect', 'Belanja Bagi Hasil'],
+  ['aid', 'indirect', 'Belanja Bantuan Keuangan'],
+  ['unexpected', 'indirect', 'Belanja Tidak Terduga'],
+  ['financing-in', null, 'Penerimaan Pembiayaan'],
+  ['carried-over', 'financing-in', 'SiLPA TA Sebelumnya'],
+  ['reserve-out', 'financing-in', 'Pencairan Dana Cadangan'],
+  ['asset-sales', 'financing-in', 'Penjualan Kekayaan Daerah yang Dipisahkan'],
+  ['loans-in', 'financing-in', 'Penerimaan Pinjaman Daerah'],
+  ['repaid-to-us', 'financing-in', 'Penerimaan Kembali Pemberian Pinjaman'],
+  ['receivables', 'financing-in', 'Penerimaan Piutang Daerah'],
+  ['financing-out', null, 'Pengeluaran Pembiayaan'],
+  ['reserve-in', 'financing-out', 'Pembentukan Dana Cadangan'],
+  ['invested', 'financing-out', 'Penyertaan Modal'],
+  ['debt-repaid', 'financing-out', 'Pembayaran Pokok Utang'],
+  ['lent', 'financing-out', 'Pemberian Pinjaman Daerah'],
+  ['carried-work', 'financing-out', 'Pembayaran Kegiatan Lanjutan'],
+  ['third-party', 'financing-out', 'Pengeluaran Perhitungan Pihak Ketiga'],
+];
+
+const LAST_OLD_YEAR = 2015;
+
+// The net financing of the ministry is wrong: it is 0 when one side is missing, and until 2015 it adds what goes out. The
+// two sides are right.
+export const WRONG_LINES = ['Pembiayaan Daerah', 'Pembiayaan'];
+
+export const isOldFormat = (year) => Number(year) <= LAST_OLD_YEAR;
+
+export const accountsOf = (year) =>
+  (isOldFormat(year) ? OLD : NEW).map(([id, parent, name, ...repeats]) => ({ id, parent, name, repeats }));

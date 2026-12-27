@@ -1,0 +1,60 @@
+import { expect, PHONE, test } from './fixtures.js';
+
+test('the list ranks the regions, and a search finds one', async ({ page }) => {
+  await page.goto('/');
+
+  const rows = page.locator('.region-list > li');
+
+  await expect(rows).toHaveCount(508);
+  await page.getByRole('searchbox').fill('bandung jawa barat');
+  await expect(rows).toHaveCount(3);
+  await rows.filter({ hasText: 'Kota Bandung' }).getByRole('button').click();
+  await expect(page).toHaveURL(/daerah=32\.73/);
+  await page.getByRole('link', { name: 'Rincian Kota Bandung' }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Anggaran Kota Bandung');
+});
+
+test('another year loads its own numbers, and hides what it does not have', async ({ page }) => {
+  await page.goto('/?lihat=person');
+  await expect(page.getByRole('button', { name: 'Per penduduk' })).toHaveAttribute('aria-pressed', 'true');
+
+  await page.getByLabel('Tahun').selectOption('2015');
+  await expect(page.locator('.map-legend')).toContainText('Belanja pegawai, bagian dari belanja, 2015');
+  await expect(page.getByRole('button', { name: 'Per penduduk' })).toHaveCount(0);
+  await expect(page).toHaveURL('/?tahun=2015');
+});
+
+test('a link opens the same view', async ({ page }) => {
+  await page.goto('/en/?tahun=2019&tingkat=provinsi&lihat=own&daerah=32');
+
+  await expect(page.locator('.region-list > li')).toHaveCount(38);
+  await expect(page.locator('.map-legend')).toContainText('Own income, share of income, 2019');
+  await expect(page.locator('.is-selected')).toContainText('Jawa Barat');
+});
+
+test('a year that does not load can be tried again', async ({ page }) => {
+  await page.route('**/api/years/2019.json', (route) => route.fulfill({ status: 500 }));
+  await page.goto('/?tahun=2019');
+  await expect(page.getByRole('alert')).toContainText('Data tidak dapat dimuat.');
+
+  await page.unroute('**/api/years/2019.json');
+  await page.getByRole('button', { name: 'Coba lagi' }).click();
+  await expect(page.locator('.map-legend')).toContainText('2019');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+});
+
+test('no page is wider than a phone', async ({ page }) => {
+  await page.setViewportSize(PHONE);
+
+  for (const path of [
+    '/',
+    '/daerah/',
+    '/daerah/kab-pangkajene-dan-kepulauan/',
+    '/daerah/dki-jakarta/',
+    '/download/',
+    '/sources/',
+  ]) {
+    await page.goto(path);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBe(PHONE.width);
+  }
+});

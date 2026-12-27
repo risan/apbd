@@ -1,0 +1,68 @@
+---
+// The parts of the income or the spending of a region, each with a bar and the typical share of other regions.
+import { formatRupiah, formatShare } from '../lib/format.js';
+import * as m from '../paraglide/messages.js';
+
+const { groups, texts, column } = Astro.props;
+const locale = Astro.currentLocale ?? 'id';
+---
+
+<div class="table-scroll">
+  <table class="tbl">
+    <thead>
+      <tr>
+        <th scope="col">{column}</th>
+        <th scope="col" class="num amount">{m.amount()}</th>
+        <th scope="col" class="num">{m.share()}</th>
+        <th scope="col" class="num">{m.others()}</th>
+      </tr>
+    </thead>
+    <tbody>
+      {groups.map(({ id, amount, share, median }) => (
+        <tr>
+          <td>
+            <span class="name">{texts[id][0]}</span>
+            <span class="phone-amount">{formatRupiah(amount, locale)}</span>
+            <small class="muted">{texts[id][1]}</small>
+            <span class="bar" aria-hidden="true"><span style={`width: ${Math.min(Math.max(share, 0), 1) * 100}%`} /></span>
+          </td>
+          <td class="num amount">{formatRupiah(amount, locale)}</td>
+          <td class="num tnum"><strong>{formatShare(share, locale)}</strong></td>
+          <td class="num tnum muted">{formatShare(median, locale)}</td>
+        </tr>
+      ))}
+    </tbody>
+  </table>
+</div>
+
+<style>
+  .name {
+    font-weight: var(--fw-label);
+  }
+
+  small {
+    display: block;
+  }
+
+  .bar {
+    margin-top: var(--s-2);
+  }
+
+  td:first-child {
+    width: 60%;
+  }
+
+  .phone-amount {
+    display: none;
+  }
+
+  @media (max-width: 719px) {
+    .phone-amount {
+      display: block;
+    }
+
+    .amount {
+      display: none;
+    }
+  }
+</style>
