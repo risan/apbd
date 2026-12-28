@@ -82,7 +82,7 @@ The second command saves the files of the portal in `raw/`, about 550 for a year
 
 ## Deployment
 
-Cloudflare Workers Builds publishes `main`. Errors in the browser go to [Ooops!](https://github.com/risan/ooops) and visits to [Pagepulse](https://github.com/risan/pagepulse), both of the site owner and only from the live site. Do not edit `src/vendor/ooops`: a test compares it with its `manifest.json`.
+Cloudflare Workers Builds publishes `main`. Visits and errors in the browser go to [PagePatrol](https://github.com/risan/pagepatrol), the site owner's own server, and only from the live site. Do not edit `src/vendor/ooops`: a test compares it with its `manifest.json`.
 
 ## Terms of the Data
 
