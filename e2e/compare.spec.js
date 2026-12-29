@@ -8,7 +8,7 @@ import {
   typicalOf,
   years,
 } from '../src/lib/data.js';
-import { choose, expect, PHONE, test } from './fixtures.js';
+import { checkSelect, choose, expect, PHONE, test } from './fixtures.js';
 
 const COMPARE = '/daerah/bandingkan/';
 const BANDUNG = '32.73';
@@ -20,6 +20,8 @@ async function open(page, path) {
 
 async function search(page, id, name) {
   await page.locator(id).fill(name);
+
+  await expect(page.getByRole('option').filter({ hasNotText: name })).toHaveCount(0);
   await page.getByRole('option', { name, exact: true }).click();
 }
 
@@ -92,7 +94,9 @@ test('a year without good numbers is not compared, and the page says so', async 
   await expect(page.locator('.notice').first()).toContainText(
     `Tidak ada angka ${LAST_FULL_YEAR} yang layak dipakai untuk ${name}`,
   );
-  await expect(page.locator(`option[value="${LAST_FULL_YEAR}"]`)).toHaveCount(0);
+  await page.locator('#year').click();
+  await expect(page.getByRole('option', { name: String(LAST_FULL_YEAR - 1) })).toBeVisible();
+  await expect(page.getByRole('option', { name: String(LAST_FULL_YEAR), exact: true })).toHaveCount(0);
 });
 
 test('old years have no amounts per person, and a plan or a preliminary year has a warning', async ({ page }) => {
@@ -145,4 +149,22 @@ test('the comparison fits on a phone', async ({ page }) => {
   await open(page, COMPARE);
   await expect(page.getByRole('table')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
+});
+
+test('the lists work with the keyboard and with a click of a screen reader', async ({ page }) => {
+  await open(page, COMPARE);
+  await checkSelect(page.locator('#year'), 'Tahun');
+
+  await page.locator('#second').fill('tidak ada daerah ini');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await expect(page.locator('.picker-empty')).toBeVisible();
+  await page.locator('#second').fill('kota ban');
+  await expect(page.getByRole('listbox')).toHaveAccessibleName(/.+/);
+  await page.keyboard.press('ArrowDown');
+
+  const active = page.locator('.picker-option[data-highlighted]');
+  const name = (await active.textContent()).trim();
+
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#second')).toHaveValue(name);
 });

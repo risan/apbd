@@ -268,12 +268,12 @@ onMounted(getBorders);
         </template>
         <span v-else>{{ labels.jakarta }}</span>
       </div>
-      <div class="map-legend">
+      <div v-if="!noMap" class="map-legend">
         <p v-if="yearFailed">{{ labels.legends[measure] }}</p>
         <p v-else>{{ labels.legends[measure] }}, {{ numbers.year }}{{ status ? ` (${status.name})` : '' }}</p>
         <ol>
           <li v-for="step in legend" :key="step.color">
-            <span class="swatch" :style="{ background: step.color }"></span>{{ step.text }}
+            <span class="swatch" :style="{ background: step.color }"></span><span>{{ step.text }}</span>
           </li>
         </ol>
       </div>
