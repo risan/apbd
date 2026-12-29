@@ -7,6 +7,7 @@ import { MEASURES, measuresOf } from '../lib/measures.js';
 import { tipSides, useMap } from '../lib/use-map.js';
 import { useUrlState } from '../lib/use-url-state.js';
 import SegFilter from './SegFilter.vue';
+import SelectBox from './SelectBox.vue';
 import '../styles/explorer.css';
 
 const { regions, years, first, labels } = defineProps({
@@ -44,6 +45,7 @@ const { theme, noMap } = useMap({
   onPick: pick,
 });
 const optionsOf = (names, texts) => names.map((value) => ({ value, label: texts[value] }));
+const yearOptions = years.map((item) => ({ value: String(item), label: String(item) }));
 const measureOptions = computed(() => optionsOf(measuresOf(Number(year.value)), labels.measures));
 const config = computed(() => MEASURES[measure.value]);
 const limits = computed(() => config.value.limits[level.value]);
@@ -247,17 +249,12 @@ onMounted(getBorders);
 
 <template>
   <div class="map-page" :style="{ '--map-icon-filter': theme === 'dark' ? 'invert(1)' : 'none' }">
-    <section class="map-view" :aria-label="labels.mapLabel">
+    <div class="map-view">
       <div ref="canvas" class="map-canvas"></div>
       <p v-if="noMap" class="map-message">{{ labels.noMap }}</p>
       <div class="map-card">
         <SegFilter v-model="measure" :options="measureOptions" :label="labels.measuresLabel" />
-        <label class="year-pick"
-          >{{ labels.year }}
-          <select v-model="year">
-            <option v-for="item in years" :key="item" :value="String(item)">{{ item }}</option>
-          </select>
-        </label>
+        <SelectBox id="year" v-model="year" :label="labels.year" :options="yearOptions" is-inline />
       </div>
       <div
         v-if="hovered"
@@ -280,7 +277,7 @@ onMounted(getBorders);
           </li>
         </ol>
       </div>
-    </section>
+    </div>
     <section class="map-panel" :aria-label="labels.title">
       <div>
         <h1 class="page-title">{{ labels.title }}</h1>
@@ -352,11 +349,6 @@ onMounted(getBorders);
 .explain strong {
   white-space: nowrap;
 }
-.year-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-3);
-}
 .list-tools {
   display: flex;
   gap: var(--s-3);
@@ -392,7 +384,7 @@ onMounted(getBorders);
 .region-list small {
   display: block;
   color: var(--muted);
-  font-size: var(--fs-2xs);
+  font-size: var(--fs-xs);
 }
 /* With digits of one width, a comma gets that width too. */
 .region-list .food-price {

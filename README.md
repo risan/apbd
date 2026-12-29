@@ -84,6 +84,8 @@ The second command saves the files of the portal in `raw/`, about 550 for a year
 
 Cloudflare Workers Builds publishes `main`. Visits and errors in the browser go to [PagePatrol](https://github.com/risan/pagepatrol), the site owner's own server, and only from the live site. Do not edit `src/vendor/ooops`: a test compares it with its `manifest.json`.
 
+The design is shared with the sister sites: the list of equal files is in the README of [wilayah-id](https://github.com/risan/wilayah-id#deployment).
+
 ## Terms of the Data
 
 The numbers belong to DJPK, Ministry of Finance. Its [terms](https://djpk.kemenkeu.go.id/?page_id=7043) ask for permission before any commercial use.

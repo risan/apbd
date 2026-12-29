@@ -8,7 +8,7 @@ import {
   typicalOf,
   years,
 } from '../src/lib/data.js';
-import { expect, PHONE, test } from './fixtures.js';
+import { choose, expect, PHONE, test } from './fixtures.js';
 
 const COMPARE = '/daerah/bandingkan/';
 const BANDUNG = '32.73';
@@ -18,7 +18,7 @@ async function open(page, path) {
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 }
 
-async function choose(page, id, name) {
+async function search(page, id, name) {
   await page.locator(id).fill(name);
   await page.getByRole('option', { name, exact: true }).click();
 }
@@ -37,9 +37,9 @@ test('a reader compares two regions, and the address keeps them', async ({ page,
   await expect(page.locator('#first')).toHaveValue('Kota Bandung');
   await expect(page.locator('#second')).toHaveValue('Kota Surabaya');
 
-  await choose(page, '#second', 'Kota Medan');
+  await search(page, '#second', 'Kota Medan');
   await expect(page).toHaveURL(`${COMPARE}?dengan=12.71`);
-  await page.getByLabel('Tahun').selectOption('2024');
+  await choose(page.getByLabel('Tahun'), '2024');
   await expect(page).toHaveURL(`${COMPARE}?dengan=12.71&tahun=2024`);
 
   // The same numbers as in the files of the regions.
@@ -59,7 +59,7 @@ test('a reader compares two regions, and the address keeps them', async ({ page,
   );
   await expect(staff.nth(2)).toHaveText(percent(typicalOf('kota', 2024).parts.staff));
 
-  await choose(page, '#second', 'Kota Bandung');
+  await search(page, '#second', 'Kota Bandung');
   await expect(page.getByRole('status')).toHaveText('Pilih dua daerah yang berbeda.');
   await expect(page.getByRole('table')).toHaveCount(0);
 });
@@ -68,7 +68,7 @@ test('provinces are compared with provinces, and a link opens the same view', as
   await open(page, `/en${COMPARE}?tingkat=provinsi&daerah=31&dengan=51&tahun=2024`);
   await expect(page.locator('#first')).toHaveValue('DKI Jakarta');
   await expect(page.locator('#second')).toHaveValue('Bali');
-  await expect(page.getByLabel('Year')).toHaveValue('2024');
+  await expect(page.getByLabel('Year')).toHaveText('2024');
   await expect(page.locator('.notice')).toContainText('no budget of their own');
 
   await page.getByRole('button', { name: 'Cities and regencies' }).click();
@@ -103,12 +103,12 @@ test('old years have no amounts per person, and a plan or a preliminary year has
   await expect(page.getByRole('table')).not.toContainText('Per penduduk');
 
   if (preliminary) {
-    await page.getByLabel('Tahun').selectOption(String(preliminary));
+    await choose(page.getByLabel('Tahun'), `${preliminary} (sementara)`);
     await expect(page.locator('.notice')).toContainText('masih sementara');
     await expect(page.getByRole('status')).toContainText(`Pada ${preliminary} (sementara)`);
   }
 
-  await page.getByLabel('Tahun').selectOption(String(LAST_FULL_YEAR + 1));
+  await choose(page.getByLabel('Tahun'), `${LAST_FULL_YEAR + 1} (rencana)`);
   await expect(page.getByRole('status')).toContainText(`Dalam rencana ${LAST_FULL_YEAR + 1}`);
   await expect(page.locator('.notice')).toContainText('belum lengkap');
 });

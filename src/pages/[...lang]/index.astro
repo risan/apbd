@@ -61,7 +61,7 @@ const labels = {
 };
 ---
 
-<Base description={labels.lede} section="map" isWide>
+<Base title={m.site_title()} description={labels.lede} section="map" isWide>
   <BudgetExplorer
     client:load
     regions={regions.map((region) => ({
