@@ -8,7 +8,7 @@ import {
   typicalOf,
   years,
 } from '../src/lib/data.js';
-import { expect, PHONE, test } from './fixtures.js';
+import { checkSelect, choose, expect, PHONE, test } from './fixtures.js';
 
 const COMPARE = '/daerah/bandingkan/';
 const BANDUNG = '32.73';
@@ -18,8 +18,10 @@ async function open(page, path) {
   await expect(page.locator('astro-island[ssr]')).toHaveCount(0);
 }
 
-async function choose(page, id, name) {
+async function search(page, id, name) {
   await page.locator(id).fill(name);
+
+  await expect(page.getByRole('option').filter({ hasNotText: name })).toHaveCount(0);
   await page.getByRole('option', { name, exact: true }).click();
 }
 
@@ -37,9 +39,9 @@ test('a reader compares two regions, and the address keeps them', async ({ page,
   await expect(page.locator('#first')).toHaveValue('Kota Bandung');
   await expect(page.locator('#second')).toHaveValue('Kota Surabaya');
 
-  await choose(page, '#second', 'Kota Medan');
+  await search(page, '#second', 'Kota Medan');
   await expect(page).toHaveURL(`${COMPARE}?dengan=12.71`);
-  await page.getByLabel('Tahun').selectOption('2024');
+  await choose(page.getByLabel('Tahun'), '2024');
   await expect(page).toHaveURL(`${COMPARE}?dengan=12.71&tahun=2024`);
 
   // The same numbers as in the files of the regions.
@@ -59,7 +61,7 @@ test('a reader compares two regions, and the address keeps them', async ({ page,
   );
   await expect(staff.nth(2)).toHaveText(percent(typicalOf('kota', 2024).parts.staff));
 
-  await choose(page, '#second', 'Kota Bandung');
+  await search(page, '#second', 'Kota Bandung');
   await expect(page.getByRole('status')).toHaveText('Pilih dua daerah yang berbeda.');
   await expect(page.getByRole('table')).toHaveCount(0);
 });
@@ -68,7 +70,7 @@ test('provinces are compared with provinces, and a link opens the same view', as
   await open(page, `/en${COMPARE}?tingkat=provinsi&daerah=31&dengan=51&tahun=2024`);
   await expect(page.locator('#first')).toHaveValue('DKI Jakarta');
   await expect(page.locator('#second')).toHaveValue('Bali');
-  await expect(page.getByLabel('Year')).toHaveValue('2024');
+  await expect(page.getByLabel('Year')).toHaveText('2024');
   await expect(page.locator('.notice')).toContainText('no budget of their own');
 
   await page.getByRole('button', { name: 'Cities and regencies' }).click();
@@ -92,7 +94,9 @@ test('a year without good numbers is not compared, and the page says so', async 
   await expect(page.locator('.notice').first()).toContainText(
     `Tidak ada angka ${LAST_FULL_YEAR} yang layak dipakai untuk ${name}`,
   );
-  await expect(page.locator(`option[value="${LAST_FULL_YEAR}"]`)).toHaveCount(0);
+  await page.locator('#year').click();
+  await expect(page.getByRole('option', { name: String(LAST_FULL_YEAR - 1) })).toBeVisible();
+  await expect(page.getByRole('option', { name: String(LAST_FULL_YEAR), exact: true })).toHaveCount(0);
 });
 
 test('old years have no amounts per person, and a plan or a preliminary year has a warning', async ({ page }) => {
@@ -103,12 +107,12 @@ test('old years have no amounts per person, and a plan or a preliminary year has
   await expect(page.getByRole('table')).not.toContainText('Per penduduk');
 
   if (preliminary) {
-    await page.getByLabel('Tahun').selectOption(String(preliminary));
+    await choose(page.getByLabel('Tahun'), `${preliminary} (sementara)`);
     await expect(page.locator('.notice')).toContainText('masih sementara');
     await expect(page.getByRole('status')).toContainText(`Pada ${preliminary} (sementara)`);
   }
 
-  await page.getByLabel('Tahun').selectOption(String(LAST_FULL_YEAR + 1));
+  await choose(page.getByLabel('Tahun'), `${LAST_FULL_YEAR + 1} (rencana)`);
   await expect(page.getByRole('status')).toContainText(`Dalam rencana ${LAST_FULL_YEAR + 1}`);
   await expect(page.locator('.notice')).toContainText('belum lengkap');
 });
@@ -145,4 +149,22 @@ test('the comparison fits on a phone', async ({ page }) => {
   await open(page, COMPARE);
   await expect(page.getByRole('table')).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(PHONE.width);
+});
+
+test('the lists work with the keyboard and with a click of a screen reader', async ({ page }) => {
+  await open(page, COMPARE);
+  await checkSelect(page.locator('#year'), 'Tahun');
+
+  await page.locator('#second').fill('tidak ada daerah ini');
+  await expect(page.getByRole('option')).toHaveCount(0);
+  await expect(page.locator('.picker-empty')).toBeVisible();
+  await page.locator('#second').fill('kota ban');
+  await expect(page.getByRole('listbox')).toHaveAccessibleName(/.+/);
+  await page.keyboard.press('ArrowDown');
+
+  const active = page.locator('.picker-option[data-highlighted]');
+  const name = (await active.textContent()).trim();
+
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#second')).toHaveValue(name);
 });

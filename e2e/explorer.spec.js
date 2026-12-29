@@ -7,7 +7,7 @@ import {
   regions,
   years,
 } from '../src/lib/data.js';
-import { expect, PHONE, test } from './fixtures.js';
+import { choose, expect, PHONE, test } from './fixtures.js';
 
 // Before the scripts start, a choice does nothing.
 async function open(page, path) {
@@ -35,7 +35,7 @@ test('another year loads its own numbers, and hides what it does not have', asyn
   await open(page, '/?lihat=person');
   await expect(page.getByRole('button', { name: 'Per penduduk' })).toHaveAttribute('aria-pressed', 'true');
 
-  await page.getByLabel('Tahun').selectOption('2015');
+  await choose(page.getByLabel('Tahun'), '2015');
   await expect(page.locator('.map-legend')).toContainText('Belanja pegawai, bagian dari belanja, 2015');
   await expect(page.getByRole('button', { name: 'Per penduduk' })).toHaveCount(0);
   await expect(page).toHaveURL('/?tahun=2015');
@@ -65,7 +65,7 @@ test('a year that fails never shows the numbers of another year', async ({ page 
   await open(page, '/');
   await expect(page.locator('.region-list > li')).toHaveCount(508);
 
-  await page.getByLabel('Tahun').selectOption('2019');
+  await choose(page.getByLabel('Tahun'), '2019');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.locator('.region-list')).toHaveCount(0);
   await expect(page.locator('.map-legend')).not.toContainText(String(LAST_FULL_YEAR));
@@ -76,7 +76,7 @@ test('a year that fails never shows the numbers of another year', async ({ page 
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.locator('.region-list')).toHaveCount(0);
 
-  await page.getByLabel('Tahun').selectOption(String(LAST_FULL_YEAR));
+  await choose(page.getByLabel('Tahun'), String(LAST_FULL_YEAR));
   await expect(page.getByRole('alert')).toHaveCount(0);
   await expect(page.locator('.region-list > li')).toHaveCount(38);
 });
@@ -92,9 +92,9 @@ test('a slow year that fails late does not touch the year after it', async ({ pa
     await route.fulfill({ status: 500 });
   });
   await open(page, '/');
-  await page.getByLabel('Tahun').selectOption('2019');
+  await choose(page.getByLabel('Tahun'), '2019');
   await expect(page.locator('.region-list')).toHaveAttribute('aria-busy', 'true');
-  await page.getByLabel('Tahun').selectOption('2015');
+  await choose(page.getByLabel('Tahun'), '2015');
   await expect(page.locator('.map-legend')).toContainText('2015');
 
   const late = page.waitForResponse('**/api/years/2019.json');
@@ -177,18 +177,18 @@ test('on a phone, a tap on the map waits for the numbers of its year', async ({ 
   await open(page, '/');
 
   const year = page.getByLabel('Tahun');
-  const first = await year.inputValue();
+  const first = await year.innerText();
 
-  await year.selectOption('2015');
+  await choose(year, '2015');
   await tapMap(page);
   await expect(page.locator('.map-card')).toBeInViewport();
 
   // Back to the year that is here already.
-  await year.selectOption(first);
+  await choose(year, first);
   await expect(page.locator('.is-selected')).toBeInViewport();
 
   await page.evaluate(() => window.scrollTo(0, 0));
-  await year.selectOption('2015');
+  await choose(year, '2015');
   await page.locator('.map-canvas canvas').click({ position: { x: 150, y: 216 } });
   await expect(page.locator('.map-card')).toBeInViewport();
   release();
@@ -260,7 +260,7 @@ test('the map says when a year is preliminary', async ({ page }) => {
   await open(page, '/?tahun=2019');
   await expect(page.locator('.notice')).toHaveCount(0);
 
-  await page.getByLabel('Tahun').selectOption(String(year));
+  await choose(page.getByLabel('Tahun'), String(year));
   await expect(page.locator('.map-legend')).toContainText(`${year} (sementara)`);
   await expect(page.locator('.notice')).toContainText(`Angka ${year} tampak masih sementara`);
 });
@@ -270,7 +270,7 @@ test('the limit on staff pay is there only since its law, and not when the year 
   await open(page, '/?tahun=2024');
   await expect(page.locator('.map-panel')).toContainText('batas 30%');
 
-  await page.getByLabel('Tahun').selectOption('2021');
+  await choose(page.getByLabel('Tahun'), '2021');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(page.locator('.map-panel')).not.toContainText('batas 30%');
 

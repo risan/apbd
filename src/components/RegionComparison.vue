@@ -1,7 +1,8 @@
 <script setup>
 import { computed, onMounted, ref, shallowRef, watch } from 'vue';
-import PlaceCombo from './PlaceCombo.vue';
+import ComboBox from './ComboBox.vue';
 import SegFilter from './SegFilter.vue';
+import SelectBox from './SelectBox.vue';
 import { INCOME, SPENDING } from '../lib/budget.js';
 import { formatNumber, formatRupiah, formatShare } from '../lib/format.js';
 import { useUrlState } from '../lib/use-url-state.js';
@@ -40,6 +41,9 @@ const isReady = computed(() => loaded.value.length === 2);
 const hasFailed = computed(() => codes.value.some((code) => !files.value[code] && failed.value.includes(code)));
 // The data was updated while this page was open. Its medians, and maybe the other region, are of the old data.
 const isStale = computed(() => loaded.value.some((file) => file.updated !== updated));
+const regionOptions = computed(() =>
+  inLevel.value.map(({ code, name, province }) => ({ value: code, label: name, group: province })),
+);
 const choices = computed(() => (isReady.value ? commonYears(loaded.value) : []));
 // The year that the page shows. Another region can have no good numbers for the year of the reader.
 const shown = computed(() =>
@@ -95,6 +99,7 @@ const answer = computed(() => {
   return `${staff} ${fill(labels.person[word], { ...names.value, share: formatShare(share, locale) })}`;
 });
 
+const yearOptions = computed(() => choices.value.map((item) => ({ value: item, label: yearName(item) })));
 const yearName = (item) => {
   const { numbers: field, preliminary } = loaded.value[0].years[item];
   const note = (field === 'plan' && labels.plan) || (preliminary && labels.preliminary);
@@ -218,8 +223,8 @@ onMounted(() => {
   <div class="versus">
     <SegFilter v-model="level" :options="labels.levels" :label="labels.levelLabel" />
     <div class="pickers">
-      <PlaceCombo id="first" v-model="first" :regions="inLevel" :label="labels.first" :labels="labels" />
-      <PlaceCombo id="second" v-model="second" :regions="inLevel" :label="labels.second" :labels="labels" />
+      <ComboBox id="first" v-model="first" :label="labels.first" :options="regionOptions" :texts="labels" />
+      <ComboBox id="second" v-model="second" :label="labels.second" :options="regionOptions" :texts="labels" />
     </div>
     <p v-if="hasFailed" role="alert">
       {{ labels.failed }} <button class="btn" type="button" @click="loadPair">{{ labels.retry }}</button>
@@ -230,12 +235,14 @@ onMounted(() => {
     <p class="answer" role="status">{{ answer }}</p>
     <template v-if="hasTable">
       <p v-for="notice in notices" :key="notice" class="notice">{{ notice }}</p>
-      <label class="year-pick"
-        >{{ labels.year }}
-        <select :value="shown" @change="year = $event.target.value">
-          <option v-for="item in choices" :key="item" :value="item">{{ yearName(item) }}</option>
-        </select>
-      </label>
+      <SelectBox
+        id="year"
+        :model-value="shown"
+        :label="labels.year"
+        :options="yearOptions"
+        is-inline
+        @update:model-value="year = $event"
+      />
       <div class="table-scroll">
         <table class="tbl">
           <thead>
@@ -298,12 +305,8 @@ onMounted(() => {
 .others-note {
   margin-top: var(--s-3);
 }
-.year-pick {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--s-2);
-  margin: var(--s-3) 0;
-  font-size: var(--fs-sm);
+.picker.is-inline {
+  margin: var(--s-4) 0;
 }
 .tbl {
   table-layout: fixed;
@@ -327,7 +330,7 @@ onMounted(() => {
 .tbl small {
   display: block;
   color: var(--muted);
-  font-size: var(--fs-2xs);
+  font-size: var(--fs-xs);
   font-weight: var(--fw-body);
 }
 .tbl .group strong {
