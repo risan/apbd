@@ -68,7 +68,7 @@ npm run dev
 
 ## Update the Data
 
-A workflow does this every Sunday for this year and the one before. By hand:
+A workflow does this every Sunday for this year and the one before, and on the first Sunday of a month also for the year before that. By hand:
 
 ```sh
 rm -r raw/2025 raw/2026
