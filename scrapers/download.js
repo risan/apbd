@@ -69,9 +69,15 @@ const lists = [];
 
 for (const year of years) {
   await mkdir(`${RAW}${year}`, { recursive: true });
-  budgets.push(() => saveBudget(year, ALL, ALL));
 
-  for (const province of await codesOf(`provinsi/${year}`, `${year}/provinces.json`)) {
+  const provinces = await codesOf(`provinsi/${year}`, `${year}/provinces.json`);
+
+  // The portal has no national file for a year that the ministry has not opened yet.
+  if (provinces.length) {
+    budgets.push(() => saveBudget(year, ALL, ALL));
+  }
+
+  for (const province of provinces) {
     lists.push(async () => {
       const regions = await codesOf(`pemda/${province}/${year}`, `${year}/${province}.json`);
 

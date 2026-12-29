@@ -29,11 +29,16 @@ jobs:
 
       - run: npm ci
       - run: node --test scrapers/*.test.js
-      - name: Download and check this year and the one before
+      - name: Download and check the years that still change
         run: |
           year=$(TZ=Asia/Jakarta date +%Y)
-          node scrapers/download.js $((year - 1)) "$year"
-          node scrapers/build.js $((year - 1)) "$year"
+          years=($((year - 1)) "$year")
+          # Some regions send their final report more than a year later, so look at one more year once a month.
+          if [ "$(TZ=Asia/Jakarta date +%-d)" -le 7 ]; then
+            years+=($((year - 2)))
+          fi
+          node scrapers/download.js "${years[@]}"
+          node scrapers/build.js "${years[@]}"
       # The push below does not start check.yml.
       - run: npm test
 

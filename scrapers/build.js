@@ -94,7 +94,8 @@ async function readYear(year) {
     }
   }
 
-  const national = readBudget(readTable(await readRaw(`${year}/${ALL}.${ALL}.xml`)), year);
+  // A year that the ministry has not opened yet has no national file. `lostFrom` stops one that was open before.
+  const national = files.length ? readBudget(readTable(await readRaw(`${year}/${ALL}.${ALL}.xml`)), year) : new Map();
   const differences = compareWithNational(
     [...budgets.values()],
     national,
