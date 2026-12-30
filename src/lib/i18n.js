@@ -8,7 +8,8 @@ export const intlLocale = (locale) => INTL_LOCALES[locale] ?? INTL_LOCALES[DEFAU
 
 // The pages of this site. JSON, CSV, and zip files are the same in every language, so their paths stay as they are.
 // A region has its own page: /daerah/kota-bandung/, and /dana-desa/kab-bandung/ for its villages.
-const PAGE_HREF = /^\/(?:[?#].*)?$|^\/(?:(?:daerah|dana-desa)(?:\/[a-z-]+)?|download|sources)\/(?:[?#].*)?$/;
+const PAGE_HREF =
+  /^\/(?:[?#].*)?$|^\/(?:(?:daerah|dana-desa)(?:\/[a-z-]+)?|download|sources|belanja-ipm)\/(?:[?#].*)?$/;
 
 export function localizeHref(href, locale) {
   if (locale === DEFAULT_LOCALE || !PAGE_HREF.test(href)) {

@@ -1,0 +1,211 @@
+---
+import Base from '../../../layouts/Base.astro';
+import HdiChart from '../../../components/HdiChart.vue';
+import { hdi, HDI_YEAR, isPreliminaryYear, isProvince, regions, summaryOf } from '../../../lib/data.js';
+import { formatIndex, formatNumber, formatRupiah } from '../../../lib/format.js';
+import { groupsOf, linkOf, pointsOf } from '../../../lib/hdi.js';
+import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
+import * as m from '../../../paraglide/messages.js';
+
+export const getStaticPaths = () => localePaths();
+
+const locale = Astro.currentLocale ?? 'id';
+const year = HDI_YEAR;
+const number = (value) => formatNumber(value, locale);
+const rupiah = (value) => formatRupiah(value, locale);
+const index = (value) => formatIndex(value, locale);
+const ANSWERS = {
+  none: (values) => m.hdi_answer_none(values),
+  higher: (values) => m.hdi_answer_higher(values),
+  lower: (values) => m.hdi_answer_lower(values),
+};
+
+const levels = [
+  { id: 'kota', label: m.level_cities(), kind: m.kind_cities(), groupCount: 5, groupsTitle: m.hdi_groups_cities(), listTitle: m.hdi_list_cities() },
+  { id: 'provinsi', label: m.level_provinces(), kind: m.kind_provinces(), groupCount: 3, groupsTitle: m.hdi_groups_provinces(), listTitle: m.hdi_list_provinces() },
+].map((level) => {
+  const all = regions.filter((region) => isProvince(region) === (level.id === 'provinsi'));
+  const points = pointsOf(all, ({ code }) => summaryOf(code, year)?.spending ?? null, hdi.get(year)).map(
+    ({ code, name, province, type, slug, population, perPerson, index }) => ({
+      code,
+      name,
+      province,
+      type,
+      population,
+      href: localizeHref(`/daerah/${slug}/`, locale),
+      perPerson: Math.round(perPerson),
+      index,
+    }),
+  );
+  const missing = all.length - points.length;
+
+  return {
+    ...level,
+    points,
+    missing: missing > 0 ? m.hdi_missing({ count: number(missing), total: number(all.length), kind: level.kind }) : '',
+    answer: ANSWERS[linkOf(points)]({ year, kind: level.kind }),
+    groups: groupsOf(points, level.groupCount),
+    sorted: points.toSorted((a, b) => a.perPerson - b.perPerson),
+  };
+});
+const [cities, provinces] = levels;
+
+// What the groups show beside the answer, said only while the numbers show it.
+const notes = [
+  cities.groups.every(({ regencies, cities: ofCities }) => regencies !== null && ofCities > regencies) && m.hdi_cities_higher(),
+  linkOf(cities.points, 'perPerson', 'population') === 'lower' && m.hdi_few_people(),
+].filter(Boolean);
+
+const labels = {
+  locale,
+  levels: levels.map(({ id, label }) => ({ value: id, label })),
+  levelLabel: m.level_label(),
+  find: m.hdi_find(),
+  all: m.hdi_all(),
+  clear: m.hdi_clear(),
+  search: m.search_region(),
+  noMatches: m.no_matches(),
+  types: { kabupaten: m.hdi_regency(), kota: m.hdi_city(), provinsi: m.hdi_province() },
+  perPerson: m.hdi_per_person(),
+  index: m.hdi_index(),
+  axis: m.hdi_axis(),
+  chart: m.hdi_chart_label({ year }),
+  open: m.open_page(),
+  missing: Object.fromEntries(levels.map(({ id, missing }) => [id, missing])),
+};
+const sources = m.hdi_sources({
+  bps: anchor('https://www.bps.go.id/id/statistics-table/2/MjIwNSMy/tabel.html', m.hdi_bps_link()),
+  file: anchor('https://biayahidup.risanb.com/csv/pendapatan/ipm.csv', m.hdi_file_link()),
+  method: anchor(localizeHref('/sources/#ipm', locale), m.hdi_method_link()),
+});
+---
+
+<Base title={m.hdi_title({ year })} description={cities.answer} section="regions">
+  <div class="hdi-page">
+    <h1 class="page-title">{m.hdi_question()}</h1>
+    <p class="lede answer">{cities.answer}</p>
+    <p class="muted small">{m.hdi_about()}</p>
+    {isPreliminaryYear(year) && <p class="notice">{m.preliminary_note({ year })}</p>}
+    <HdiChart client:load points={Object.fromEntries(levels.map(({ id, points }) => [id, points.map(({ population, ...point }) => point)]))} labels={labels} />
+
+    {levels.map((level) => (
+      <section>
+        <h2>{level.groupsTitle}</h2>
+        {level === provinces && <p class="note">{level.answer}</p>}
+        <div class="table-scroll">
+          <table class="tbl groups">
+            <thead>
+              <tr>
+                <th scope="col">{m.hdi_per_person()}</th>
+                {level === cities ? (
+                  <Fragment>
+                    <th scope="col" class="num">{m.hdi_regencies()}</th>
+                    <th scope="col" class="num">{m.hdi_cities()}</th>
+                  </Fragment>
+                ) : (
+                  <th scope="col" class="num">{m.hdi_index()}</th>
+                )}
+                <th scope="col" class="num">{m.hdi_count()}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {level.groups.map((group) => (
+                <tr>
+                  <th scope="row">{rupiah(group.from)} – {rupiah(group.to)}</th>
+                  {level === cities ? (
+                    <Fragment>
+                      <td class="num">{index(group.regencies)}</td>
+                      <td class="num">{index(group.cities)}</td>
+                    </Fragment>
+                  ) : (
+                    <td class="num">{index(group.median)}</td>
+                  )}
+                  <td class="num">{number(group.count)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="muted small note">{m.hdi_groups_note()}</p>
+        {level === cities && notes.length > 0 && <p class="note">{notes.join(' ')}</p>}
+        <details>
+          <summary>{level.listTitle}</summary>
+          <div class="table-scroll">
+            <table class="tbl list">
+              <thead>
+                <tr>
+                  <th scope="col">{m.hdi_region()}</th>
+                  <th scope="col" class="num">{m.hdi_per_person()}</th>
+                  <th scope="col" class="num">{m.hdi_index()}</th>
+                </tr>
+              </thead>
+              <tbody>
+                {level.sorted.map((point) => (
+                  <tr>
+                    <th scope="row"><a href={point.href}>{point.name}</a></th>
+                    <td class="num">{rupiah(point.perPerson)}</td>
+                    <td class="num">{index(point.index)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </details>
+      </section>
+    ))}
+
+    <h2>{m.hdi_cause_title()}</h2>
+    <p class="note">{m.hdi_cause()}</p>
+    <p class="muted small note" set:html={sources} />
+  </div>
+</Base>
+
+<style>
+  .hdi-page {
+    max-width: 860px;
+  }
+
+  .lede {
+    margin: var(--s-3) 0;
+  }
+
+  .answer {
+    color: var(--ink);
+    font-size: var(--fs-md);
+  }
+
+  .note {
+    max-width: 68ch;
+    margin: var(--s-3) 0;
+  }
+
+  details {
+    margin-top: var(--s-4);
+  }
+
+  summary {
+    margin-bottom: var(--s-3);
+    font-weight: var(--fw-strong);
+    cursor: pointer;
+  }
+
+  .tbl tbody th {
+    color: var(--ink);
+    white-space: normal;
+  }
+
+  /* All columns fit on a phone. */
+  @media (max-width: 719px) {
+    .tbl th,
+    .tbl td {
+      padding-right: var(--s-2);
+      padding-left: var(--s-3);
+    }
+
+    .tbl thead th {
+      letter-spacing: 0;
+      text-transform: none;
+      white-space: normal;
+    }
+  }
+</style>

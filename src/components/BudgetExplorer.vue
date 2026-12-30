@@ -283,6 +283,7 @@ onMounted(getBorders);
         <h1 class="page-title">{{ labels.title }}</h1>
         <p class="lede">{{ labels.lede }}</p>
         <p class="small" v-html="labels.fundLink"></p>
+        <p class="small" v-html="labels.hdiLink"></p>
       </div>
       <p v-if="yearFailed || bordersFailed" role="alert">
         {{ labels.failed }} <button class="btn" type="button" @click="retry">{{ labels.retry }}</button>

@@ -1,6 +1,6 @@
 # APBD
 
-Where the money of every region in Indonesia comes from, and what it pays for: [apbd.risanb.com](https://apbd.risanb.com). It has the budgets (APBD) of 38 provinces and 508 cities and regencies since 2011: the plan, and what they really received and spent. It also has the [Dana Desa](https://apbd.risanb.com/dana-desa/) (village fund) of each village in 2025 and 2026.
+Where the money of every region in Indonesia comes from, and what it pays for: [apbd.risanb.com](https://apbd.risanb.com). It has the budgets (APBD) of 38 provinces and 508 cities and regencies since 2011: the plan, and what they really received and spent. It also has the [Dana Desa](https://apbd.risanb.com/dana-desa/) (village fund) of each village in 2025 and 2026, and [the spending per person next to the human development index](https://apbd.risanb.com/belanja-ipm/) (IPM) of each region.
 
 The numbers come from the [Portal Data SIKD](https://djpk.kemenkeu.go.id/portal/data/apbd) of DJPK, Ministry of Finance. This is an independent project, not one of the government.
 
@@ -53,6 +53,14 @@ Before you use it:
 - **The fall by village in 2026 is not the fall of the whole fund.** The total was Rp71 trillion in 2025 and is Rp60.57 trillion in 2026. In 2026, 58.03% of the budget of every village, together Rp34.57 trillion, goes to Koperasi Desa Merah Putih. The amount by village is what is left, Rp25 trillion together. Rp1 trillion more is decided during the year.
 - **2025 is the allocation at the start of the year.** PMK 81/2025 changed the payment later.
 - **Many villages get exactly Rp373,456,000 in 2026.** After the part for the cooperatives, PMK 7/2026 moves what is above the third quartile to less developed villages.
+
+## IPM
+
+`data/hdi.csv` has the human development index (IPM) of BPS, from 0 to 100: one row for each year from 2020, and a column for each region code. `00` is Indonesia, and `31.01` to `31.75` are the parts of Jakarta, which have no budget of their own. An empty cell: BPS has no number.
+
+It is an exact copy of `data/income/hdi.csv` of [Biaya Hidup](https://github.com/risan/biaya-hidup), which collects it from [the table of BPS](https://www.bps.go.id/id/statistics-table/2/MjIwNSMy/tabel.html). Its [terms](https://www.bps.go.id/id/term-of-use) allow reuse when you name BPS and link to the original table. The file is not in our downloads: take [`ipm.csv`](https://biayahidup.risanb.com/csv/pendapatan/ipm.csv) of Biaya Hidup.
+
+The [page](https://apbd.risanb.com/belanja-ipm/) puts the IPM of a year next to the budget of the same year, for the newest year with final numbers that has both. It does not show cause and effect.
 
 ## Before You Use It
 
@@ -108,6 +116,12 @@ The second command saves the files of the portal in `raw/`, about 550 for a year
 
 `data/regions.csv` and `data/borders/` come from [Wilayah ID](https://github.com/risan/wilayah-id).
 
+The IPM does not update by itself. BPS has a new year at the end of each year. With a copy of Biaya Hidup:
+
+```sh
+cp ../biaya-hidup/data/income/hdi.csv data/hdi.csv
+```
+
 The Dana Desa does not update by itself, because the ministry sets it once a year. It needs a copy of Wilayah ID for the codes and the kecamatan:
 
 ```sh
@@ -124,4 +138,4 @@ The design is shared with the sister sites: the list of equal files is in the RE
 
 ## Terms of the Data
 
-The numbers belong to DJPK, Ministry of Finance. Its [terms](https://djpk.kemenkeu.go.id/?page_id=7043) ask for permission before any commercial use.
+The budget numbers belong to DJPK, Ministry of Finance. Its [terms](https://djpk.kemenkeu.go.id/?page_id=7043) ask for permission before any commercial use. The IPM is of BPS: see [IPM](#ipm).
