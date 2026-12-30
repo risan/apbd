@@ -2,50 +2,33 @@
 // It saves the PDFs in `raw/village-fund/` first, if they are not there, and saves no data when a check fails.
 // `node scrapers/village-fund.js ../wilayah-id` needs a copy of https://github.com/risan/wilayah-id for the codes and
 // the names of the kecamatan.
-import { existsSync } from 'node:fs';
-import { mkdir, readFile, readdir, rename, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { getDocumentProxy } from 'unpdf';
 import { parseCsv, toCsv } from '../src/lib/csv.js';
-import { checkList, linesOf, readList2025, readList2026, recode, repairOffsets } from './village-fund-parse.js';
+import { download, filesOfIndex } from './village-fund-files.js';
+import {
+  checkList,
+  districtsOf,
+  linesOf,
+  matchRegister,
+  readList2025,
+  readList2026,
+  repairOffsets,
+} from './village-fund-parse.js';
 
 const ROOT = new URL('../', import.meta.url).pathname;
 const RAW = `${ROOT}raw/village-fund/`;
 const DATA = `${ROOT}data/village-fund/`;
+// The villages of the list of 2025 that have another code or name today. Made from the names once, so that a new case
+// stops the run.
+const KNOWN_2025 = `${ROOT}scrapers/village-codes-2025.csv`;
 // PMK 7/2026. The list by village is part I of its annex.
 const PMK_2026 = 'https://jdih.kemenkeu.go.id/api/download/78d0134f-e7c2-4071-926e-9c48a0c05bfb/2026pmkeuangan007.pdf';
 const PAGES_2026 = [986, 1986];
 // The page of DJPK with one list for each province, of October 2024.
 const PAGE_2025 = 'https://djpk.kemenkeu.go.id/?p=57440';
 const FILES_2025 = /https:\/\/djpk\.kemenkeu\.go\.id\/wp-content\/uploads\/2024\/10\/Provinsi-[A-Za-z-]+\.pdf/g;
-// Villages with a new code in 2026 that the two lists spell differently.
-const RENAMED = {
-  // Jetetkun, Tomor, Mbokitta, and four villages of Kwawor (Kwamor).
-  '93.02.03.2004': '93.02.17.2006',
-  '93.04.08.2007': '93.04.10.2001',
-  '72.06.07.2021': '72.06.20.2006',
-  '81.05.02.2046': '81.05.16.2002',
-  '81.05.02.2047': '81.05.16.2003',
-  '81.05.02.2048': '81.05.16.2004',
-  '81.05.02.2049': '81.05.16.2005',
-};
-
-async function download(url, file) {
-  if (existsSync(file)) {
-    return;
-  }
-
-  const response = await fetch(url, { signal: AbortSignal.timeout(300_000) });
-
-  if (!response.ok) {
-    throw new Error(`${response.status} for ${url}`);
-  }
-
-  // A run that stops here must not leave half a file.
-  await writeFile(`${file}.tmp`, Buffer.from(await response.arrayBuffer()));
-  await rename(`${file}.tmp`, file);
-}
-
 async function linesOfPdf(file, first = 1, last) {
   const pdf = await getDocumentProxy(new Uint8Array(repairOffsets(await readFile(file))), { verbosity: 0 });
   const lines = [];
@@ -64,32 +47,33 @@ async function linesOfPdf(file, first = 1, last) {
 }
 
 const [wilayah = `${ROOT}../wilayah-id`] = process.argv.slice(2);
-const readWilayah = async (name) => parseCsv(await readFile(path.join(wilayah, 'data', name), 'utf8'));
+const readCsv = async (file) => parseCsv(await readFile(file, 'utf8'));
+const readWilayah = (name) => readCsv(path.join(wilayah, 'data', name));
 const villages = await readWilayah('villages.csv');
-const known = new Set(villages.map(({ code }) => code));
+const register = new Map(villages.map((village) => [village.code, village]));
+// DJPK has one list for each province with villages.
+const provinces = new Set(villages.filter(({ type }) => type !== 'kelurahan').map(({ code }) => code.slice(0, 2)));
 
 await mkdir(`${RAW}2025`, { recursive: true });
 await download(PMK_2026, `${RAW}pmk-7-2026.pdf`);
 
-const page = await (await fetch(PAGE_2025, { signal: AbortSignal.timeout(60_000) })).text();
-
-for (const url of new Set(page.match(FILES_2025))) {
-  await download(url, `${RAW}2025/${path.basename(url)}`);
-}
-
 const lines2025 = [];
 
-for (const file of (await readdir(`${RAW}2025`)).filter((name) => name.endsWith('.pdf')).sort()) {
-  lines2025.push(...(await linesOfPdf(`${RAW}2025/${file}`)));
+for (const url of await filesOfIndex(PAGE_2025, FILES_2025, provinces.size)) {
+  const file = `${RAW}2025/${path.basename(url)}`;
+
+  await download(url, file);
+  lines2025.push(...(await linesOfPdf(file)));
 }
 
 const list2026 = readList2026(await linesOfPdf(`${RAW}pmk-7-2026.pdf`, ...PAGES_2026));
 const list2025 = readList2025(lines2025);
 
-list2025.villages = recode(list2025.villages, list2026.villages, known, RENAMED);
+list2026.villages = matchRegister(list2026.villages, register);
+list2025.villages = matchRegister(list2025.villages, register, await readCsv(KNOWN_2025));
 // The lists print a total for each regency, and only the one of 2026 for each province.
-checkList(list2025, known, [5]);
-checkList(list2026, known, [2, 5]);
+checkList(list2025, [5]);
+checkList(list2026, [2, 5]);
 
 // Villages of Wilayah ID without an amount, so the pages can say so. Urban wards (kelurahan) never get Dana Desa.
 const listed = new Set(list2026.villages.map(({ code }) => code));
@@ -98,6 +82,12 @@ const without = villages
   .map(({ code, name }) => ({ code, name, amount: '' }));
 const lists = { 2025: list2025, 2026: { ...list2026, villages: [...list2026.villages, ...without] } };
 const byCode = (a, b) => (a.code < b.code ? -1 : 1);
+
+// Read and checked before the first file is written.
+const districts = districtsOf(
+  Object.values(lists).flatMap((list) => list.villages),
+  await readWilayah('districts.csv'),
+);
 
 await mkdir(DATA, { recursive: true });
 
@@ -126,13 +116,6 @@ await writeFile(
     ),
   ),
 );
-
-const needed = new Set(Object.values(lists).flatMap((list) => list.villages.map(({ code }) => code.slice(0, 8))));
-const districts = (await readWilayah('districts.csv')).filter(({ code }) => needed.has(code));
-
-if (districts.length !== needed.size) {
-  throw new Error('Wilayah ID does not have all the kecamatan');
-}
 
 await writeFile(
   `${DATA}districts.csv`,

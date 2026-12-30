@@ -1,6 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { checkList, linesOf, readList2025, readList2026, recode, repairOffsets } from './village-fund-parse.js';
+import {
+  checkList,
+  districtsOf,
+  linesOf,
+  matchRegister,
+  readList2025,
+  readList2026,
+  repairOffsets,
+} from './village-fund-parse.js';
 
 const item = (str, x, y, width, turned = 0) => ({ str, width, transform: [8, turned, 0, 8, x, y] });
 
@@ -33,7 +41,36 @@ const LINES_2025 = [
   'INSENTIF DESA TA BERJALAN - - - - 2.000',
   'TOTAL 1.080.232 280.326 - - 1.362.558',
 ];
-const KNOWN = new Set(['11.01.01.2001', '11.01.01.2002']);
+const REGISTER = new Map(
+  [
+    ['11.01.01.2001', 'Keude Bakongan', 'desa'],
+    ['11.01.01.2002', 'Ujong Mangki', 'desa'],
+    ['11.01.01.2003', 'Ujong Padang', 'desa_adat'],
+    ['11.01.01.1001', 'Kota Fajar', 'kelurahan'],
+    ['11.01.09.2001', 'Yetetko', 'desa'],
+    ['11.02.01.2001', 'Lost', 'desa'],
+  ].map(([code, name, type]) => [code, { code, name, type }]),
+);
+// Both lists with a change in one line, matched and checked as the collector does.
+const changed = (lines, from, to) => lines.map((line) => line.replace(from, to));
+
+function collect2025(lines, known) {
+  const list = readList2025(lines);
+
+  list.villages = matchRegister(list.villages, REGISTER, known);
+  checkList(list, [5]);
+
+  return list;
+}
+
+function collect2026(lines) {
+  const list = readList2026(lines);
+
+  list.villages = matchRegister(list.villages, REGISTER);
+  checkList(list, [2, 5]);
+
+  return list;
+}
 
 test('the items of a page become its lines, without the watermark', () => {
   const lines = linesOf([
@@ -63,15 +100,15 @@ test('the list of 2026 has each village, the totals and the parts of the country
     ],
   );
   assert.deepEqual(list.parts, { villages: 505973000, koperasi: 34570000, incentive: 1000000, total: 541543000 });
-  checkList(list, KNOWN, [2, 5]);
+  collect2026(LINES_2026);
 });
 
 test('the list of 2025 is in thousands, and the last column is the total', () => {
-  const list = readList2025(LINES_2025);
+  const list = collect2025(LINES_2025);
 
   assert.deepEqual(list.villages[1], { code: '11.01.01.2002', name: 'Ujong Mangki', amount: 740006000 });
   assert.deepEqual(list.parts, { villages: 1360558000, incentive: 2000000, total: 1362558000 });
-  checkList(list, KNOWN, [5]);
+  assert.deepEqual(list.provinces, ['11']);
 });
 
 test('a line that we do not know stops the run', () => {
@@ -79,71 +116,93 @@ test('a line that we do not know stops the run', () => {
   assert.throws(() => readList2025(['3 1101012003 Ujong Padang 540.116 80.436 - 620.552']), /Unknown line/);
 });
 
-test('a double or unknown code, and a sum that is not the printed total, stop the run', () => {
-  const check = (change, known = KNOWN) => {
-    const list = readList2026(LINES_2026);
+test('the four parts of each line of 2025 add up to its total', () => {
+  for (const [from, to] of [
+    // A village, a regency, the country, and the last line.
+    ['80.436 - - 620.552', '80.437 - - 620.552'],
+    ['A 1101 Kab. Aceh Selatan 1.080.232', 'A 1101 Kab. Aceh Selatan 1.080.233'],
+    ['JUMLAH DANA DESA NASIONAL 1.080.232', 'JUMLAH DANA DESA NASIONAL 1.080.233'],
+    ['TOTAL 1.080.232', 'TOTAL 1.080.233'],
+  ]) {
+    assert.throws(() => readList2025(changed(LINES_2025, from, to)), /four parts do not add up/, from);
+  }
+});
 
-    change(list);
-
-    return () => checkList(list, known, [2, 5]);
-  };
-
+test('a second, different total of the same place stops the run', () => {
+  assert.throws(() => readList2026(['11 Provinsi Aceh 1.000', ...LINES_2026]), /Two totals of 11:/);
+  assert.throws(() => readList2026(['A 1101 Kab. Aceh Selatan 1.000', ...LINES_2026]), /Two totals of 11.01:/);
+  assert.throws(() => readList2026(['TOTAL DANA DESA REGULER 1.000', ...LINES_2026]), /Two totals of the country/);
   assert.throws(
-    check((list) => list.villages.push(list.villages[0])),
+    () => readList2025(['JUMLAH DANA DESA NASIONAL 1 - - - 1', ...LINES_2025]),
+    /Two totals of the country/,
+  );
+  // The same total again is no problem.
+  readList2026(['11 Provinsi Aceh 505.973.000', ...LINES_2026]);
+});
+
+test('a double code and a sum that is not the printed total stop the run', () => {
+  assert.throws(() => collect2026([...LINES_2026, '3 1101012001 Keude Bakongan 1.000']), /Code twice: 11.01.01.2001/);
+  assert.throws(
+    () => collect2025([...LINES_2025, '3 1101012001 Keude Bakongan 1 - - - 1']),
     /Code twice: 11.01.01.2001/,
   );
   assert.throws(
-    check(() => {}, new Set(['11.01.01.2001'])),
-    /Unknown code: 11.01.01.2002/,
-  );
-  assert.throws(
-    check((list) => list.totals.set('11.01', 1)),
+    () => collect2026(changed(LINES_2026, 'Selatan 505.973.000', 'Selatan 1.000')),
     /11.01: the villages add up to 505973000/,
   );
-  assert.throws(
-    check((list) => list.totals.delete('11')),
-    /11: .* total is undefined/,
-  );
-  assert.throws(
-    check((list) => list.totals.set('11.02', 1)),
-    /11.02: the villages add up to undefined/,
-  );
-  assert.throws(
-    check((list) => (list.parts.villages = 1)),
-    /The country/,
-  );
-  assert.throws(
-    check((list) => (list.parts.total = 1)),
-    /do not add up/,
-  );
+  assert.throws(() => collect2026(changed(LINES_2026, '11 Provinsi', '12 Provinsi')), /total is undefined/);
+  assert.throws(() => collect2026(changed(LINES_2026, 'REGULER 505.973.000', 'REGULER 1.000')), /The country/);
+  assert.throws(() => collect2026(changed(LINES_2026, 'TOTAL DANA DESA 541', 'TOTAL DANA DESA 542')), /do not add up/);
 });
 
-test('a village with a new code gets it by its name in the regency, or by hand', () => {
-  const village = (code, name) => ({ code, name, amount: 1 });
-  const older = [
-    village('11.01.01.2001', 'Keude Bakongan'),
-    village('11.01.02.2001', 'Ujong - Mangki'),
-    village('11.01.02.2002', 'Jetetkun'),
-    village('11.01.02.2003', 'Lost'),
-  ];
-  const newer = [
-    village('11.01.01.2001', 'Keude Bakongan'),
-    village('11.01.09.2001', 'Ujong-Mangki'),
-    village('11.01.09.2002', 'Yetetko'),
-    village('11.02.01.2001', 'Lost'),
-  ];
-  const known = new Set(newer.map(({ code }) => code));
+test('the lines of the provinces of 2025 are those of the villages', () => {
+  for (const [from, to] of [
+    ['I 11 Prov', 'I 99 Prov'],
+    ['I 11 Prov. Aceh -', '- 9 -'],
+  ]) {
+    assert.throws(() => collect2025(changed(LINES_2025, from, to)), /The lines of the provinces are/, to);
+  }
+});
 
-  assert.deepEqual(
-    recode(older, newer, known, { '11.01.02.2002': '11.01.09.2002' }).map(({ code, oldCode }) => [code, oldCode]),
-    [
-      ['11.01.01.2001', undefined],
-      ['11.01.09.2001', '11.01.02.2001'],
-      ['11.01.09.2002', '11.01.02.2002'],
-      // Another regency is not the same village.
-      ['11.01.02.2003', undefined],
-    ],
-  );
+test('a code must be of a village of the register, with the same name', () => {
+  for (const [from, to, message] of [
+    // Not a code, a code of another village, of a ward, and a name that is not that of the code.
+    ['1101012001', '1101012999', /Unknown code: 11.01.01.2999/],
+    ['1101012001', '1101012003', /Another name: 11.01.01.2003 Keude Bakongan, not Ujong Padang/],
+    ['1101012001', '1101011001', /urban ward/],
+    ['Keude Bakongan', 'Keude Bakongan Baru', /Another name/],
+  ]) {
+    assert.throws(() => collect2025(changed(LINES_2025, from, to)), message, to);
+    assert.throws(() => collect2026(changed(LINES_2026, from, to)), message, to);
+  }
+});
+
+test('a village with another code or name today must be a known case', () => {
+  const village = { code: '11.01.02.2001', name: 'Jetetkun', amount: 1 };
+  const known = { list_code: '11.01.02.2001', code: '11.01.09.2001', list_name: 'Jetetkun' };
+
+  assert.deepEqual(matchRegister([village], REGISTER, [known]), [
+    { code: '11.01.09.2001', name: 'Jetetkun', amount: 1, oldCode: '11.01.02.2001' },
+  ]);
+  assert.throws(() => matchRegister([village], REGISTER), /Unknown code/);
+  // The case is of another name, is in another regency, or is not used.
+  assert.throws(() => matchRegister([{ ...village, name: 'Tomor' }], REGISTER, [known]), /Another name/);
+  assert.throws(() => matchRegister([village], REGISTER, [{ ...known, code: '11.02.01.2001' }]), /Unknown code/);
+  assert.throws(() => matchRegister([], REGISTER, [known]), /not in the list: 11.01.02.2001/);
+});
+
+test('each kecamatan of the villages has one name', () => {
+  const villages = [{ code: '11.01.02.2001' }, { code: '11.01.01.2001' }];
+  const bakongan = { code: '11.01.01', name: 'Bakongan' };
+  const kluet = { code: '11.01.02', name: 'Kluet Utara' };
+
+  assert.deepEqual(districtsOf(villages, [bakongan, kluet, { code: '11.01.03', name: 'Kluet Selatan' }]), [
+    bakongan,
+    kluet,
+  ]);
+  assert.throws(() => districtsOf(villages, [bakongan]), /No name of the kecamatan 11.01.02/);
+  assert.throws(() => districtsOf(villages, [bakongan, { ...kluet, name: '' }]), /No name/);
+  assert.throws(() => districtsOf(villages, [bakongan, bakongan, kluet]), /Kecamatan twice: 11.01.01/);
 });
 
 test('a table of objects that is a few bytes off gets the right places', () => {
