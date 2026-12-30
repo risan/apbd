@@ -3,8 +3,8 @@ import Base from '../../../layouts/Base.astro';
 import Groups from '../../../components/Groups.astro';
 import { accountsOf } from '../../../lib/accounts.js';
 import { INCOME, partsOf, SPENDING } from '../../../lib/budget.js';
-import { budgetOf, fieldOf, isPreliminaryYear, isProvince, LAST_FULL_YEAR, newestYearOf, peersOf, problemOf, regions, summaryOf, typicalOf, years } from '../../../lib/data.js';
-import { formatNumber, formatRupiah, formatShare } from '../../../lib/format.js';
+import { budgetOf, fieldOf, hdi, HDI_YEAR, isPreliminaryYear, isProvince, LAST_FULL_YEAR, newestYearOf, peersOf, problemOf, regions, summaryOf, typicalOf, years } from '../../../lib/data.js';
+import { formatIndex, formatNumber, formatRupiah, formatShare } from '../../../lib/format.js';
 import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
 import { incomeTexts, spendingTexts } from '../../../lib/labels.js';
 import { icon } from '../../../lib/icons.js';
@@ -35,6 +35,10 @@ const peers = peersOf(region);
 const peerNumbers = peers.map((peer) => summaryOf(peer.code, year)).filter(Boolean);
 const rankOf = (field) => peerNumbers.filter((other) => other[field] > summary[field]).length + 1;
 const kind = isProvince(region) ? m.kind_provinces() : m.kind_cities();
+const ipm = hdi.get(year)?.get(code);
+const peerIpm = peers.map((peer) => hdi.get(year)?.get(peer.code)).filter((value) => value !== undefined);
+// The chart has the region when it has both numbers in the year of the chart.
+const isInChart = summaryOf(code, HDI_YEAR) && hdi.get(HDI_YEAR).has(code);
 
 const typical = typicalOf(isProvince(region) ? 'provinsi' : 'kota', year);
 const groupsWithTypical = (total, groups) =>
@@ -73,6 +77,15 @@ const figures = summary && [
     formatShare(summary[field], locale),
     m.rank({ rank: rankOf(field), count: peerNumbers.length, kind }),
   ]),
+  ...(ipm === undefined
+    ? []
+    : [
+        [
+          m.hdi_figure({ year }),
+          formatIndex(ipm, locale),
+          m.rank({ rank: peerIpm.filter((value) => value > ipm).length + 1, count: peerIpm.length, kind }),
+        ],
+      ]),
 ];
 const intro = isProvince(region)
   ? m.region_intro_province({ link: anchor(`https://wilayah.risanb.com/kode/${code}/`, name), population: formatNumber(population, locale) })
@@ -93,6 +106,7 @@ const intro = isProvince(region)
     <a class="btn" href={localizeHref(`/?${mapQuery}`, locale)}><Fragment set:html={icon('map-pin', { size: 15 })} />{m.view_map()}</a>
     <a class="btn" href={`/api/regions/${code}.json`} data-pagepulse-click="Download data"><Fragment set:html={icon('download', { size: 15 })} />JSON</a>
     <a class="btn" href={localizeHref(`/daerah/bandingkan/?${versusQuery}`, locale)}><Fragment set:html={icon('scale', { size: 15 })} />{m.versus_region()}</a>
+    {isInChart && <a class="btn" href={localizeHref(`/belanja-ipm/?${versusQuery}`, locale)}><Fragment set:html={icon('scale', { size: 15 })} />{m.hdi_button()}</a>}
     {fundHref && <a class="btn" href={fundHref}><Fragment set:html={icon('house', { size: 15 })} />{m.fund_button({ year: LATEST })}</a>}
   </p>
   {summary && (
@@ -193,7 +207,8 @@ const intro = isProvince(region)
 
   .figures {
     display: grid;
-    grid-template-columns: repeat(5, 1fr);
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     gap: 1px;
     overflow: hidden;
     margin: var(--s-4) 0 0;
@@ -258,15 +273,20 @@ const intro = isProvince(region)
     font-weight: var(--fw-strong);
   }
 
-  @media (max-width: 899px) {
+  /* Below this width, an amount breaks when six figures are in a row. */
+  @media (max-width: 999px) {
     .figures {
+      grid-auto-flow: row;
       grid-template-columns: repeat(2, 1fr);
     }
 
-    .figures > div:last-child {
+    /* Without the IPM, the last one is alone in its row. */
+    .figures > div:last-child:nth-child(odd) {
       grid-column: 1 / -1;
     }
+  }
 
+  @media (max-width: 899px) {
     .halves {
       grid-template-columns: minmax(0, 1fr);
     }

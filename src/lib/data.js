@@ -4,6 +4,7 @@ import path from 'node:path';
 import { INCOME, medianOf, partsOf, SPENDING, summarize } from './budget.js';
 import { balanceGapOf, isPreliminary, problemOfPlan, problemsOfActual } from './checks.js';
 import { parseCsv } from './csv.js';
+import { hdiFrom, hdiYearOf } from './hdi.js';
 
 export const DATA_DIR = path.resolve('data');
 const read = (file) => parseCsv(readFileSync(path.join(DATA_DIR, file), 'utf8'));
@@ -51,6 +52,14 @@ const FINAL_MONTH = '10';
 export const lastFullYear = (date) => years.findLast((year) => date >= `${year + 1}-${FINAL_MONTH}`);
 export const LAST_FULL_YEAR = lastFullYear(DATE);
 export const fieldOf = (year) => (year <= LAST_FULL_YEAR ? 'actual' : 'plan');
+
+export const hdi = hdiFrom(readFileSync(path.join(DATA_DIR, 'hdi.csv'), 'utf8'));
+// The year of the page that compares the spending with the index.
+export const HDI_YEAR = hdiYearOf(
+  hdi,
+  LAST_FULL_YEAR,
+  regions.map(({ code }) => code),
+);
 
 export const budgetOf = (code, year) => budgets.get(year).get(code) ?? null;
 

@@ -60,6 +60,12 @@ export const formatChange = (value, locale) =>
         signDisplay: 'exceptZero',
       }).format(value);
 
+// An index of BPS, such as the IPM, with its two decimals: "84,20" in Indonesian.
+export const formatIndex = (value, locale) =>
+  value === null
+    ? '–'
+    : new Intl.NumberFormat(intlLocale(locale), { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+
 // 3,000,000 is "3 jt" in Indonesian.
 export const formatShort = (value, locale) =>
   new Intl.NumberFormat(intlLocale(locale), { notation: 'compact', maximumFractionDigits: 1 }).format(value);

@@ -2,7 +2,7 @@
 import Base from '../../layouts/Base.astro';
 import BudgetExplorer from '../../components/BudgetExplorer.vue';
 import { yearJson } from '../../lib/api.js';
-import { isProvince, LAST_FULL_YEAR, regions, years } from '../../lib/data.js';
+import { HDI_YEAR, isProvince, LAST_FULL_YEAR, regions, years } from '../../lib/data.js';
 import { anchor, localePaths, localizeHref } from '../../lib/i18n.js';
 import { LATEST } from '../../lib/village-fund.js';
 import * as m from '../../paraglide/messages.js';
@@ -17,6 +17,7 @@ const labels = {
   title: m.home_title(),
   lede: m.home_lede(count),
   fundLink: anchor(localizeHref('/dana-desa/', locale), m.fund_home({ year: LATEST })),
+  hdiLink: anchor(localizeHref('/belanja-ipm/', locale), m.hdi_home({ year: HDI_YEAR })),
   measures: {
     staff: m.measure_staff(),
     own: m.measure_own(),
