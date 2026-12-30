@@ -17,6 +17,11 @@ const UNITS = [
 
 // 6961435964181 is "Rp6,96 triliun" in Indonesian.
 export function formatRupiah(value, locale) {
+  // An amount that is not known is a dash, like a share.
+  if (value === null || value === undefined) {
+    return '–';
+  }
+
   const sign = value < 0 ? '-' : '';
   const amount = Math.abs(value);
   // 999.9 billion becomes 1 trillion, not 1,000 billion.
@@ -32,6 +37,18 @@ export const formatShare = (value, locale) =>
   value === null
     ? '–'
     : new Intl.NumberFormat(intlLocale(locale), { style: 'percent', maximumFractionDigits: 0 }).format(value);
+
+// A published total with all its digits: Rp60,57 triliun, and not Rp60,6 triliun.
+export function formatTrillions(value, locale) {
+  if (value === null || value === undefined) {
+    return '–';
+  }
+
+  const [[size, names]] = UNITS;
+  const number = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 6 }).format(value / size);
+
+  return `Rp${number} ${names[locale]}`;
+}
 
 // A growth has a plus. A change that is not known is a dash.
 export const formatChange = (value, locale) =>

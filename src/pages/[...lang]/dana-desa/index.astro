@@ -1,15 +1,16 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import { isProvince, regions } from '../../../lib/data.js';
-import { formatNumber, formatRupiah } from '../../../lib/format.js';
+import { formatNumber, formatRupiah, formatTrillions } from '../../../lib/format.js';
 import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
-import { BEFORE, fundAreas, LATEST, totals } from '../../../lib/village-fund.js';
+import { BEFORE, earlierTexts, fundAreas, LATEST, latestTexts, totals } from '../../../lib/village-fund.js';
 import * as m from '../../../paraglide/messages.js';
 
 export const getStaticPaths = () => localePaths();
 
 const locale = Astro.currentLocale ?? 'id';
-const rupiah = (value) => (value === undefined ? '–' : formatRupiah(value, locale));
+const rupiah = (value) => formatRupiah(value, locale);
+const trillions = (value) => formatTrillions(value, locale);
 const provinces = regions.filter((region) => isProvince(region) && fundAreas.has(region.code));
 const PARTS = [
   ['villages', m.fund_part_villages()],
@@ -25,13 +26,11 @@ const lede = m.fund_lede({ year: LATEST, before: BEFORE });
   <h1 class="page-title">{title}</h1>
   <p class="lede">{lede}</p>
   <p class="notice">
-    {m.fund_split_note({
-      year: LATEST,
+    {latestTexts.note({
       before: BEFORE,
-      total: rupiah(totals[LATEST].total),
-      totalBefore: rupiah(totals[BEFORE].total),
-      regular: rupiah(totals[LATEST].villages),
-      koperasi: rupiah(totals[LATEST].koperasi),
+      total: trillions(totals[LATEST].total),
+      totalBefore: trillions(totals[BEFORE].total),
+      koperasi: trillions(totals[LATEST].koperasi),
     })}
   </p>
 
@@ -49,14 +48,14 @@ const lede = m.fund_lede({ year: LATEST, before: BEFORE });
         {PARTS.map(([part, label]) => (
           <tr>
             <th scope="row">{label}</th>
-            <td class="num">{rupiah(totals[BEFORE][part])}</td>
-            <td class="num">{rupiah(totals[LATEST][part])}</td>
+            <td class="num">{trillions(totals[BEFORE][part])}</td>
+            <td class="num">{trillions(totals[LATEST][part])}</td>
           </tr>
         ))}
       </tbody>
     </table>
   </div>
-  <p class="muted small note">{m.fund_part_note()} {m.fund_before_note({ before: BEFORE, published: BEFORE - 1 })}</p>
+  <p class="muted small note">{m.fund_part_note()} {earlierTexts.note()}</p>
 
   <h2>{m.fund_provinces_title()}</h2>
   <div class="table-scroll">
@@ -64,7 +63,7 @@ const lede = m.fund_lede({ year: LATEST, before: BEFORE });
       <thead>
         <tr>
           <th scope="col">{m.fund_province()}</th>
-          <th scope="col" class="num">{m.fund_villages()}</th>
+          <th scope="col" class="num">{m.fund_recipients()}</th>
           <th scope="col" class="num">{BEFORE}</th>
           <th scope="col" class="num">{LATEST}</th>
           <th scope="col" class="num">{m.fund_average({ year: LATEST })}</th>

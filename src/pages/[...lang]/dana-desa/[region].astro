@@ -1,10 +1,10 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import { regions } from '../../../lib/data.js';
-import { formatChange, formatNumber, formatRupiah } from '../../../lib/format.js';
+import { formatChange, formatNumber, formatRupiah, formatTrillions } from '../../../lib/format.js';
 import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
 import { icon } from '../../../lib/icons.js';
-import { BEFORE, cap, changeOf, fundAreas, LATEST, totals } from '../../../lib/village-fund.js';
+import { BEFORE, cap, changeOf, earlierTexts, fundAreas, hasTwin, LATEST, latestTexts, totals } from '../../../lib/village-fund.js';
 import * as m from '../../../paraglide/messages.js';
 
 // The cities and regencies with villages. A province has too many for one page.
@@ -17,15 +17,16 @@ export const getStaticPaths = () =>
 
 const locale = Astro.currentLocale ?? 'id';
 const { name, code, slug } = regions.find((region) => region.slug === Astro.params.region);
-const { count, latest, average, districts } = fundAreas.get(code);
+const { count, none, latest, average, districts } = fundAreas.get(code);
 const title = m.fund_region_title({ year: LATEST, name });
-const lede = m.fund_region_lede({
+const figures = m.fund_region_lede({
   year: LATEST,
   name,
   count: formatNumber(count, locale),
   total: formatRupiah(latest, locale),
   average: formatRupiah(average, locale),
 });
+const lede = none ? `${figures} ${m.fund_region_none({ name, none: formatNumber(none, locale) })}` : figures;
 // Both lists have whole thousands of rupiah, and three digits less fit on a phone.
 const amount = (value) => (value === null ? '–' : formatNumber(value / 1000, locale));
 const isMissing = districts.some(({ villages }) => villages.some((village) => changeOf(village) === null));
@@ -36,13 +37,11 @@ const isCapped = districts.some(({ villages }) => villages.some(({ amounts }) =>
   <h1 class="page-title">{title}</h1>
   <p class="lede">{lede}</p>
   <p class="notice">
-    {m.fund_split_note({
-      year: LATEST,
+    {latestTexts.note({
       before: BEFORE,
-      total: formatRupiah(totals[LATEST].total, locale),
-      totalBefore: formatRupiah(totals[BEFORE].total, locale),
-      regular: formatRupiah(totals[LATEST].villages, locale),
-      koperasi: formatRupiah(totals[LATEST].koperasi, locale),
+      total: formatTrillions(totals[LATEST].total, locale),
+      totalBefore: formatTrillions(totals[BEFORE].total, locale),
+      koperasi: formatTrillions(totals[LATEST].koperasi, locale),
     })}
   </p>
   <p class="actions">
@@ -50,7 +49,7 @@ const isCapped = districts.some(({ villages }) => villages.some(({ amounts }) =>
     <a class="btn" href={localizeHref(`/daerah/${slug}/`, locale)}><Fragment set:html={icon('building-2', { size: 15 })} />{m.fund_apbd({ name })}</a>
   </p>
   <p class="muted small note">{m.fund_amounts({ year: LATEST, before: BEFORE })}{isMissing && ` ${m.fund_missing()}`}</p>
-  {isCapped && <p class="muted small note">{m.fund_cap({ year: LATEST, count: formatNumber(cap.count, locale), amount: `Rp${formatNumber(cap.amount, locale)}` })}</p>}
+  {isCapped && <p class="muted small note">{latestTexts.cap({ count: formatNumber(cap.count, locale), amount: `Rp${formatNumber(cap.amount, locale)}` })}</p>}
   <p class="filter" hidden>
     <input id="village-search" type="search" placeholder={m.fund_search()} aria-label={m.fund_search()} autocomplete="off" />
   </p>
@@ -68,11 +67,11 @@ const isCapped = districts.some(({ villages }) => villages.some(({ amounts }) =>
       {districts.map((district) => (
         <tbody>
           <tr class="district">
-            <th scope="colgroup" colspan="4">{m.fund_district({ name: district.name })}</th>
+            <th scope="rowgroup" colspan="4">{m.fund_district({ name: district.name })}</th>
           </tr>
           {district.villages.map((village) => (
             <tr data-village>
-              <th scope="row">{village.name}</th>
+              <th scope="row">{village.name}{hasTwin(village) && <small> {village.code}</small>}</th>
               <td class="num">{amount(village.amounts[BEFORE])}</td>
               <td class="num">{amount(village.amounts[LATEST])}</td>
               <td class="num">{formatChange(changeOf(village), locale)}</td>
@@ -83,7 +82,7 @@ const isCapped = districts.some(({ villages }) => villages.some(({ amounts }) =>
     </table>
   </div>
   <p class="muted small note">
-    {m.fund_before_note({ before: BEFORE, published: BEFORE - 1 })}
+    {earlierTexts.note()}
     <Fragment set:html={anchor(localizeHref('/sources/#dana-desa', locale), m.fund_method())} />
   </p>
 </Base>
@@ -132,6 +131,18 @@ const isCapped = districts.some(({ villages }) => villages.some(({ amounts }) =>
     margin: var(--s-3) 0;
   }
 
+  /* The name of a region can be longer than a phone is wide. */
+  .actions .btn {
+    height: auto;
+    min-height: var(--control-h);
+    white-space: normal;
+  }
+
+  small {
+    color: var(--muted);
+    white-space: nowrap;
+  }
+
   .filter {
     margin: var(--s-3) 0;
   }
@@ -162,6 +173,11 @@ const isCapped = districts.some(({ villages }) => villages.some(({ amounts }) =>
     .villages thead th {
       letter-spacing: 0;
       text-transform: none;
+    }
+
+    /* A long name is one word. */
+    .villages tbody th {
+      overflow-wrap: anywhere;
     }
   }
 </style>

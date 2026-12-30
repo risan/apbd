@@ -31,21 +31,28 @@ The columns of the CSV of a year:
 
 `data/village-fund/` has the Dana Desa of each village, in rupiah:
 
-- `2026.csv`: the regular Dana Desa of each village, from part I of the annex of [PMK 7/2026](https://jdih.kemenkeu.go.id/api/download/78d0134f-e7c2-4071-926e-9c48a0c05bfb/2026pmkeuangan007.pdf). A village of Wilayah ID without an amount there has an empty cell. Urban wards (kelurahan) get no Dana Desa and are not in the files.
-- `2025.csv`: from the [lists of DJPK](https://djpk.kemenkeu.go.id/?p=57440) of October 2024, one PDF for each province, in thousands of rupiah. `old_code` is the code in the list, when the village has another one today.
+- `2026.csv`: the regular Dana Desa of each village, from part I of the annex of [PMK 7/2026](https://jdih.kemenkeu.go.id/api/download/78d0134f-e7c2-4071-926e-9c48a0c05bfb/2026pmkeuangan007.pdf). A village of Wilayah ID without an amount there has an empty cell. Article 17 counts 75,266 villages, and 75,260 of them get Dana Desa. Urban wards (kelurahan) get no Dana Desa and are not in the files.
+- `2025.csv`: from the [lists of DJPK](https://djpk.kemenkeu.go.id/?p=57440) of October 2024, one PDF for each province, in thousands of rupiah. The codes and amounts are equal to the annex of [PMK 108/2024](https://jdih.kemenkeu.go.id/api/download/cfc17321-71d4-4f54-8b8b-065dfbe1012b/2024pmkeuangan108.pdf) for every village. `old_code` is the code in the list, when the village has another one today.
 - `totals.csv`: the totals of the country that the lists print. `villages` is the part with an amount for each village.
 - `districts.csv`: the code and the name of each kecamatan in the files, copied from `data/districts.csv` of Wilayah ID.
 
-The CSV file of the site, `village-fund.csv`, has both years side by side. The names are written as in the lists.
+The CSV file of the site, `village-fund.csv`, has both years side by side: `amount_2025` and `regular_amount_2026`. The two are not the same thing, see below. The names are written as in the lists.
 
-`scrapers/village-fund.js` saves nothing when a line of a PDF is not known, when a code is double or unknown, or when the villages do not add up to the printed total of a regency, of a province (only the list of 2026 has these) or of the country. No printed total was wrong.
+`scrapers/village-fund.js` saves nothing when:
+
+- a line of a PDF is not known;
+- a code is double, or is not of a village (desa) of Wilayah ID with the same name. `scrapers/village-codes-2025.csv` has the villages of the list of 2025 that have another code or name today;
+- the villages do not add up to the printed total of a regency, of a province (only the list of 2026 has these) or of the country;
+- the four parts of a line of 2025 do not add up to its total, or a place has two different totals.
+
+No printed total was wrong.
 
 Before you use it:
 
 - **Both years are what was set for a village**, not what it received or spent.
-- **The fall in 2026 is not a fall of the whole fund.** The total was Rp71 trillion in 2025 and is Rp60.57 trillion in 2026. Of 2026, Rp25 trillion has an amount for each village, Rp34.57 trillion is for Koperasi Desa Merah Putih, and Rp1 trillion is decided during the year.
-- **2025 is the allocation at the start of the year.** PMK 81/2025 changed the payment later. We did not compare the lists of DJPK with the annex of PMK 108/2024.
-- **Many villages get exactly Rp373,456,000 in 2026.** PMK 7/2026 moves what is above the third quartile to less developed villages.
+- **The fall by village in 2026 is not the fall of the whole fund.** The total was Rp71 trillion in 2025 and is Rp60.57 trillion in 2026. In 2026, 58.03% of the budget of every village, together Rp34.57 trillion, goes to Koperasi Desa Merah Putih. The amount by village is what is left, Rp25 trillion together. Rp1 trillion more is decided during the year.
+- **2025 is the allocation at the start of the year.** PMK 81/2025 changed the payment later.
+- **Many villages get exactly Rp373,456,000 in 2026.** After the part for the cooperatives, PMK 7/2026 moves what is above the third quartile to less developed villages.
 
 ## Before You Use It
 
@@ -107,7 +114,7 @@ The Dana Desa does not update by itself, because the ministry sets it once a yea
 node scrapers/village-fund.js ../wilayah-id
 ```
 
-It saves the PDFs, about 60 MB, in `raw/village-fund/`. A new year needs its source and the kinds of its lines in the two scripts.
+It saves the PDFs, about 60 MB, in `raw/village-fund/`. A file that is there is not asked for again. A new year needs the kinds of its lines in the two scripts, and its source and notes in `src/lib/village-fund.js` and `messages/`. The build stops without them.
 
 ## Deployment
 
