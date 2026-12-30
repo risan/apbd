@@ -1,6 +1,6 @@
 # APBD
 
-Where the money of every region in Indonesia comes from, and what it pays for: [apbd.risanb.com](https://apbd.risanb.com). It has the budgets (APBD) of 38 provinces and 508 cities and regencies since 2011: the plan, and what they really received and spent. It also has the [Dana Desa](https://apbd.risanb.com/dana-desa/) (village fund) of each village in 2025 and 2026, and [the spending per person next to the human development index](https://apbd.risanb.com/belanja-ipm/) (IPM) of each region.
+Where the money of every region in Indonesia comes from, and what it pays for: [apbd.datatins.com](https://apbd.datatins.com). It has the budgets (APBD) of 38 provinces and 508 cities and regencies since 2011: the plan, and what they really received and spent. It also has the [Dana Desa](https://apbd.datatins.com/dana-desa/) (village fund) of each village in 2025 and 2026, and [the spending per person next to the human development index](https://apbd.datatins.com/belanja-ipm/) (IPM) of each region.
 
 The numbers come from the [Portal Data SIKD](https://djpk.kemenkeu.go.id/portal/data/apbd) of DJPK, Ministry of Finance. This is an independent project, not one of the government.
 
@@ -8,15 +8,15 @@ The numbers come from the [Portal Data SIKD](https://djpk.kemenkeu.go.id/portal/
 
 | What | Where |
 |---|---|
-| Everything | [`/download/apbd.zip`](https://apbd.risanb.com/download/apbd.zip) |
-| All budgets of one year | `/csv/<year>.csv`, such as [`/csv/2025.csv`](https://apbd.risanb.com/csv/2025.csv) |
-| The regions | [`/csv/regions.csv`](https://apbd.risanb.com/csv/regions.csv) |
-| Dana Desa of each village | [`/csv/village-fund.csv`](https://apbd.risanb.com/csv/village-fund.csv) |
-| The official name of each line | [`/csv/accounts.csv`](https://apbd.risanb.com/csv/accounts.csv) |
-| The main numbers of all regions in one year | `/api/years/<year>.json`, such as [`/api/years/2025.json`](https://apbd.risanb.com/api/years/2025.json) |
-| All years of one region | `/api/regions/<code>.json`, such as [`/api/regions/32.73.json`](https://apbd.risanb.com/api/regions/32.73.json) |
+| Everything | [`/download/apbd.zip`](https://apbd.datatins.com/download/apbd.zip) |
+| All budgets of one year | `/csv/<year>.csv`, such as [`/csv/2025.csv`](https://apbd.datatins.com/csv/2025.csv) |
+| The regions | [`/csv/regions.csv`](https://apbd.datatins.com/csv/regions.csv) |
+| Dana Desa of each village | [`/csv/village-fund.csv`](https://apbd.datatins.com/csv/village-fund.csv) |
+| The official name of each line | [`/csv/accounts.csv`](https://apbd.datatins.com/csv/accounts.csv) |
+| The main numbers of all regions in one year | `/api/years/<year>.json`, such as [`/api/years/2025.json`](https://apbd.datatins.com/api/years/2025.json) |
+| All years of one region | `/api/regions/<code>.json`, such as [`/api/regions/32.73.json`](https://apbd.datatins.com/api/regions/32.73.json) |
 
-No key and no login, and any site can use the files. `/api/wilayah/<code>.json` has a few main numbers of a region as ready texts, for the pages of [Wilayah ID](https://wilayah.risanb.com).
+No key and no login, and any site can use the files. `/api/wilayah/<code>.json` has a few main numbers of a region as ready texts, for the pages of [Wilayah ID](https://wilayah.datatins.com).
 
 The columns of the CSV of a year:
 
@@ -58,9 +58,9 @@ Before you use it:
 
 `data/hdi.csv` has the human development index (IPM) of BPS, from 0 to 100: one row for each year from 2020, and a column for each region code. `00` is Indonesia, and `31.01` to `31.75` are the parts of Jakarta, which have no budget of their own. An empty cell: BPS has no number.
 
-It is an exact copy of `data/income/hdi.csv` of [Biaya Hidup](https://github.com/risan/biaya-hidup), which collects it from [the table of BPS](https://www.bps.go.id/id/statistics-table/2/MjIwNSMy/tabel.html). Its [terms](https://www.bps.go.id/id/term-of-use) allow reuse when you name BPS and link to the original table. The file is not in our downloads: take [`ipm.csv`](https://biayahidup.risanb.com/csv/pendapatan/ipm.csv) of Biaya Hidup.
+It is an exact copy of `data/income/hdi.csv` of [Biaya Hidup](https://github.com/risan/biaya-hidup), which collects it from [the table of BPS](https://www.bps.go.id/id/statistics-table/2/MjIwNSMy/tabel.html). Its [terms](https://www.bps.go.id/id/term-of-use) allow reuse when you name BPS and link to the original table. The file is not in our downloads: take [`ipm.csv`](https://biayahidup.datatins.com/csv/pendapatan/ipm.csv) of Biaya Hidup.
 
-The [page](https://apbd.risanb.com/belanja-ipm/) puts the IPM of a year next to the budget of the same year, for the newest year with final numbers that has both. It does not show cause and effect.
+The [page](https://apbd.datatins.com/belanja-ipm/) puts the IPM of a year next to the budget of the same year, for the newest year with final numbers that has both. It does not show cause and effect.
 
 ## Before You Use It
 

@@ -140,7 +140,7 @@ for (const file of files.filter((name) => name.endsWith('.html'))) {
   if (
     tags.length !== 1 ||
     !/\sasync\b/.test(tags[0]) ||
-    !tags[0].includes('data-site="apbd.risanb.com"') ||
+    !tags[0].includes('data-site="apbd.datatins.com"') ||
     tags[0].includes('data-missing') !== isMissing ||
     tags[0].includes('data-auto="false"') !== isMissing
   ) {

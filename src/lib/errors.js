@@ -1,6 +1,6 @@
 import { captureException, init } from '../vendor/pagepatrol/index.js';
 
-export const ORIGIN = 'https://apbd.risanb.com';
+export const ORIGIN = 'https://apbd.datatins.com';
 const ENDPOINT = 'https://patrol.risanb.com/api/ingest';
 // Public: it can only send errors.
 const KEY = 'ffb0d631c9d5b2474b486dddcac11b4b';
