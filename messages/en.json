@@ -225,7 +225,7 @@
   "hdi_answer_none": "No clear link. In {year}, {kind} that spent more per person did not clearly have a higher or a lower HDI.",
   "hdi_answer_higher": "Mostly yes. In {year}, {kind} that spent more per person tended to have a higher HDI.",
   "hdi_answer_lower": "Mostly no. In {year}, {kind} that spent more per person tended to have a lower HDI.",
-  "hdi_about": "The HDI (human development index) of BPS puts together length of life, schooling and household spending. It goes from 0 to 100.",
+  "hdi_about": "The HDI (human development index) of BPS puts together length of life, schooling and what people spend. It goes from 0 to 100.",
   "hdi_chart_label": "Dot chart of spending per person and HDI in {year}. The numbers are in the tables below.",
   "hdi_axis": "Spending per person (Rp). Equal distances are equal multiples.",
   "hdi_find": "Find a region in the chart",
@@ -249,7 +249,7 @@
   "hdi_list_provinces": "All provinces in the chart",
   "hdi_region": "Region",
   "hdi_cause_title": "Why this is not cause and effect",
-  "hdi_cause": "This is a picture of one year, and the HDI moves slowly. The HDI also counts the spending of households. The budget of a region is not all government spending there, because the central government and the province spend too. Regions with few people or far away need more money per person for the same service.",
+  "hdi_cause": "This is a picture of one year, and the HDI moves slowly. The HDI also counts what people spend themselves. The budget of a region is not all government spending there, because the central government and the province spend too. Regions with few people or far away need more money per person for the same service.",
   "hdi_sources": "Sources: HDI from {bps}, budgets from DJPK, population from Wilayah ID. Download {file}. {method}",
   "hdi_bps_link": "the table of BPS",
   "hdi_file_link": "the HDI file at Biaya Hidup",
@@ -258,7 +258,7 @@
   "hdi_button": "HDI and spending",
   "hdi_home": "Spending and HDI of each region, {year}",
   "source_hdi_title": "HDI",
-  "source_hdi": "The HDI (human development index) is a number from 0 to 100 of BPS about length of life, schooling and household spending. The numbers come from {link}.",
+  "source_hdi": "The HDI (human development index) is a number from 0 to 100 of BPS about length of life, schooling and what people spend. The numbers come from {link}.",
   "source_hdi_year": "We put the HDI of a year next to the budget of the same year. A region whose budget report is missing or looks wrong is not in the chart.",
   "source_hdi_method": "For the answer on that page, we compare the order of the regions by spending per person with their order by HDI, and we name a link only when the two orders are alike enough, or reversed enough."
 }
