@@ -62,6 +62,7 @@
   "regions_title": "All regions",
   "regions_lede": "Choose a province, city or regency to see its income and spending.",
   "region_title": "APBD {year} of {name}",
+  "region_title_none": "APBD of {name}",
   "region_lede": "In {year}, {name} spent {spending}, or {person} per person. Staff pay took {staff} of it.",
   "region_intro": "{link} is in {province} and has {population} people.",
   "region_intro_province": "{link} has {population} people. This is the budget of the province itself, without those of its cities and regencies.",

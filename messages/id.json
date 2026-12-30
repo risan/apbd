@@ -62,6 +62,7 @@
   "regions_title": "APBD semua daerah",
   "regions_lede": "Pilih provinsi, kabupaten, atau kota untuk melihat pendapatan dan belanjanya.",
   "region_title": "APBD {year} {name}",
+  "region_title_none": "APBD {name}",
   "region_lede": "Pada {year}, {name} membelanjakan {spending}, atau {person} per penduduk. Sebanyak {staff} untuk pegawai.",
   "region_intro": "{link} ada di {province} dan punya {population} penduduk.",
   "region_intro_province": "{link} punya {population} penduduk. Ini anggaran pemerintah provinsi saja, tanpa anggaran kabupaten dan kotanya.",
