@@ -171,8 +171,8 @@ test('Wilayah ID gets a whole file for every region, about its newest final year
 
     assert.equal(code, region.code);
     assert.deepEqual(url, {
-      id: `https://apbd.risanb.com/daerah/${region.slug}/`,
-      en: `https://apbd.risanb.com/en/daerah/${region.slug}/`,
+      id: `https://apbd.datatins.com/daerah/${region.slug}/`,
+      en: `https://apbd.datatins.com/en/daerah/${region.slug}/`,
     });
     assert.deepEqual(
       note,

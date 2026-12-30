@@ -71,7 +71,7 @@ export const regionJson = (region) => ({
   ),
 });
 
-const ORIGIN = 'https://apbd.risanb.com';
+const ORIGIN = 'https://apbd.datatins.com';
 const inEach = (textOf) => Object.fromEntries(LOCALES.map((locale) => [locale, textOf(locale)]));
 
 // What Wilayah ID shows on its page of this region. All sites that it opens have this form, with ready texts, so that it

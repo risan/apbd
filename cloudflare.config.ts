@@ -5,7 +5,7 @@ export default defineConfig({
   worker: {
     name: 'apbd',
     compatibilityDate: '2026-12-01',
-    domains: ['apbd.risanb.com'],
+    domains: ['apbd.datatins.com'],
     workersDev: false,
     assets: { notFoundHandling: '404-page' },
   },

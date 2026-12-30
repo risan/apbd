@@ -13,7 +13,7 @@ const locale = Astro.currentLocale ?? 'id';
 
 const portal = anchor('https://djpk.kemenkeu.go.id/portal/data/apbd', 'Portal Data SIKD');
 const terms = anchor('https://djpk.kemenkeu.go.id/?page_id=7043', m.terms_link());
-const wilayah = anchor('https://wilayah.risanb.com/', 'Wilayah ID');
+const wilayah = anchor('https://wilayah.datatins.com/', 'Wilayah ID');
 const hdiTable = anchor('https://www.bps.go.id/id/statistics-table/2/MjIwNSMy/tabel.html', m.hdi_bps_link());
 const law = anchor('https://peraturan.bpk.go.id/Details/195696/uu-no-1-tahun-2022', m.law_link());
 const recoded = villages.filter(({ oldCode }) => oldCode).length;

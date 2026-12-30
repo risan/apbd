@@ -88,9 +88,9 @@ const figures = summary && [
       ]),
 ];
 const intro = isProvince(region)
-  ? m.region_intro_province({ link: anchor(`https://wilayah.risanb.com/kode/${code}/`, name), population: formatNumber(population, locale) })
+  ? m.region_intro_province({ link: anchor(`https://wilayah.datatins.com/kode/${code}/`, name), population: formatNumber(population, locale) })
   : m.region_intro({
-      link: anchor(`https://wilayah.risanb.com/kode/${code}/`, name),
+      link: anchor(`https://wilayah.datatins.com/kode/${code}/`, name),
       province: anchor(localizeHref(`/daerah/${regions.find((other) => other.code === region.provinceCode).slug}/`, locale), province),
       population: formatNumber(population, locale),
     });
