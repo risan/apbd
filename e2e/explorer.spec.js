@@ -26,9 +26,10 @@ test('the list ranks the regions, and a search finds one', async ({ page }) => {
   await rows.filter({ hasText: 'Kota Bandung' }).getByRole('button').click();
   await expect(page).toHaveURL(/daerah=32\.73/);
   await page.getByRole('link', { name: 'Rincian Kota Bandung' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('APBD Kota Bandung');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`APBD ${newestYearOf('32.73')} Kota Bandung`);
+  await expect(page).toHaveTitle(`APBD ${newestYearOf('32.73')} Kota Bandung · APBD`);
   await page.getByRole('link', { name: 'EN', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('APBD of Kota Bandung');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`APBD ${newestYearOf('32.73')} of Kota Bandung`);
 });
 
 test('another year loads its own numbers, and hides what it does not have', async ({ page }) => {
@@ -246,6 +247,7 @@ test('a report that looks wrong has no numbers, and the page of the region says 
   await page.getByRole('link', { name: `Rincian ${name}` }).click();
   await expect(page.locator('.notice').first()).toContainText(`Laporan ${LAST_FULL_YEAR} daerah ini`);
   await expect(page.locator('.lede')).toContainText(`Pada ${newestYearOf(code)}`);
+  await expect(page).toHaveTitle(`APBD ${newestYearOf(code)} ${name} · APBD`);
   await expect(page.locator('.history tr', { hasText: new RegExp(`^\\s*${LAST_FULL_YEAR}`) })).toContainText(
     'Tidak ada data yang layak dipakai',
   );

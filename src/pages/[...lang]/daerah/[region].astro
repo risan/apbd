@@ -17,6 +17,7 @@ const region = regions.find(({ slug }) => slug === Astro.params.region);
 const { name, code, province, population } = region;
 const year = newestYearOf(code) ?? LAST_FULL_YEAR;
 const summary = summaryOf(code, year);
+const title = summary ? m.region_title({ year, name }) : m.region_title_none({ name });
 // The map opens the last year with final numbers, and this region can be late.
 const mapQuery = new URLSearchParams({
   ...(year !== LAST_FULL_YEAR && { tahun: year }),
@@ -79,8 +80,8 @@ const intro = isProvince(region)
     });
 ---
 
-<Base title={m.region_title({ name })} description={lede} section="regions">
-  <h1 class="page-title">{m.region_title({ name })}</h1>
+<Base title={title} description={lede} section="regions">
+  <h1 class="page-title">{title}</h1>
   <p class="lede">{lede}</p>
   <p class="muted small" set:html={intro} />
   {isLate && <p class="notice" set:html={m.region_late({ missing: LAST_FULL_YEAR, year, link: anchor(localizeHref('/sources/#laporan', locale), m.limit_link()) })} />}
