@@ -132,7 +132,7 @@ It saves the PDFs, about 60 MB, in `raw/village-fund/`. A file that is there is 
 
 ## Deployment
 
-Cloudflare Workers Builds publishes `main`. Visits and errors in the browser go to [PagePatrol](https://github.com/risan/pagepatrol), the site owner's own server, and only from the live site. Do not edit `src/vendor/ooops`: a test compares it with its `manifest.json`.
+Cloudflare Workers Builds publishes `main`. Visits and errors in the browser go to [PagePatrol](https://github.com/risan/pagepatrol), the site owner's own server, and only from the live site. Do not edit `src/vendor/pagepatrol`. To update it, run `npm run export -- https://patrol.risanb.com /path/to/apbd/src/vendor/pagepatrol` in the folder `client` of PagePatrol.
 
 The design is shared with the sister sites: the list of equal files is in the README of [wilayah-id](https://github.com/risan/wilayah-id#deployment).
 
