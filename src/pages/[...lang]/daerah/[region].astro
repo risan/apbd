@@ -79,8 +79,8 @@ const intro = isProvince(region)
     });
 ---
 
-<Base title={m.region_title({ name })} description={lede} section="regions">
-  <h1 class="page-title">{m.region_title({ name })}</h1>
+<Base title={m.region_title({ year, name })} description={lede} section="regions">
+  <h1 class="page-title">{m.region_title({ year, name })}</h1>
   <p class="lede">{lede}</p>
   <p class="muted small" set:html={intro} />
   {isLate && <p class="notice" set:html={m.region_late({ missing: LAST_FULL_YEAR, year, link: anchor(localizeHref('/sources/#laporan', locale), m.limit_link()) })} />}

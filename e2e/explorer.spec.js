@@ -26,9 +26,9 @@ test('the list ranks the regions, and a search finds one', async ({ page }) => {
   await rows.filter({ hasText: 'Kota Bandung' }).getByRole('button').click();
   await expect(page).toHaveURL(/daerah=32\.73/);
   await page.getByRole('link', { name: 'Rincian Kota Bandung' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('APBD Kota Bandung');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^APBD \d{4} Kota Bandung$/);
   await page.getByRole('link', { name: 'EN', exact: true }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('APBD of Kota Bandung');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/^APBD \d{4} of Kota Bandung$/);
 });
 
 test('another year loads its own numbers, and hides what it does not have', async ({ page }) => {
