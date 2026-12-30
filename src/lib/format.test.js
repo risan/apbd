@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { formatRupiah, formatShare } from './format.js';
+import { formatChange, formatRupiah, formatShare } from './format.js';
 
 test('an amount has three digits and a word', () => {
   assert.equal(formatRupiah(6961435964181, 'id'), 'Rp6,96 triliun');
@@ -14,4 +14,11 @@ test('an amount has three digits and a word', () => {
 test('a share that is not known is a dash', () => {
   assert.equal(formatShare(null, 'id'), '–');
   assert.equal(formatShare(0.374, 'id'), '37%');
+});
+
+test('a growth has a plus, and a change that is not known is a dash', () => {
+  assert.equal(formatChange(-0.618, 'id'), '-62%');
+  assert.equal(formatChange(0.1, 'en'), '+10%');
+  assert.equal(formatChange(0, 'en'), '0%');
+  assert.equal(formatChange(null, 'id'), '–');
 });

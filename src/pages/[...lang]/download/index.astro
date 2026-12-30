@@ -5,13 +5,19 @@ import { allZip, csvOf, FILES } from '../../../lib/downloads.js';
 import { formatBytes, formatNumber } from '../../../lib/format.js';
 import { localePaths } from '../../../lib/i18n.js';
 import { icon } from '../../../lib/icons.js';
+import { BEFORE, LATEST } from '../../../lib/village-fund.js';
 import * as m from '../../../paraglide/messages.js';
 
 export const getStaticPaths = () => localePaths();
 
 const locale = Astro.currentLocale ?? 'id';
 const downloadIcon = icon('download', { size: 16 });
-const TEXTS = { regions: m.csv_regions(), accounts: m.csv_accounts(), doubtful: m.csv_doubtful() };
+const TEXTS = {
+  regions: m.csv_regions(),
+  accounts: m.csv_accounts(),
+  doubtful: m.csv_doubtful(),
+  'village-fund': m.csv_village_fund({ before: BEFORE, year: LATEST }),
+};
 const csvFiles = FILES.toReversed().map((name) => {
   const csv = csvOf(name);
 

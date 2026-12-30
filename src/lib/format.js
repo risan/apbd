@@ -33,6 +33,16 @@ export const formatShare = (value, locale) =>
     ? '–'
     : new Intl.NumberFormat(intlLocale(locale), { style: 'percent', maximumFractionDigits: 0 }).format(value);
 
+// A growth has a plus. A change that is not known is a dash.
+export const formatChange = (value, locale) =>
+  value === null
+    ? '–'
+    : new Intl.NumberFormat(intlLocale(locale), {
+        style: 'percent',
+        maximumFractionDigits: 0,
+        signDisplay: 'exceptZero',
+      }).format(value);
+
 // 3,000,000 is "3 jt" in Indonesian.
 export const formatShort = (value, locale) =>
   new Intl.NumberFormat(intlLocale(locale), { notation: 'compact', maximumFractionDigits: 1 }).format(value);

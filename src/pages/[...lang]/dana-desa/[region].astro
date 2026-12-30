@@ -1,0 +1,167 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { regions } from '../../../lib/data.js';
+import { formatChange, formatNumber, formatRupiah } from '../../../lib/format.js';
+import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
+import { icon } from '../../../lib/icons.js';
+import { BEFORE, cap, changeOf, fundAreas, LATEST, totals } from '../../../lib/village-fund.js';
+import * as m from '../../../paraglide/messages.js';
+
+// The cities and regencies with villages. A province has too many for one page.
+export const getStaticPaths = () =>
+  localePaths(
+    regions
+      .filter(({ code }) => code.includes('.') && fundAreas.has(code))
+      .map(({ slug }) => ({ params: { region: slug } })),
+  );
+
+const locale = Astro.currentLocale ?? 'id';
+const { name, code, slug } = regions.find((region) => region.slug === Astro.params.region);
+const { count, latest, average, districts } = fundAreas.get(code);
+const title = m.fund_region_title({ year: LATEST, name });
+const lede = m.fund_region_lede({
+  year: LATEST,
+  name,
+  count: formatNumber(count, locale),
+  total: formatRupiah(latest, locale),
+  average: formatRupiah(average, locale),
+});
+// Both lists have whole thousands of rupiah, and three digits less fit on a phone.
+const amount = (value) => (value === null ? '–' : formatNumber(value / 1000, locale));
+const isMissing = districts.some(({ villages }) => villages.some((village) => changeOf(village) === null));
+const isCapped = districts.some(({ villages }) => villages.some(({ amounts }) => amounts[LATEST] === cap.amount));
+---
+
+<Base title={title} description={lede} section="village-fund">
+  <h1 class="page-title">{title}</h1>
+  <p class="lede">{lede}</p>
+  <p class="notice">
+    {m.fund_split_note({
+      year: LATEST,
+      before: BEFORE,
+      total: formatRupiah(totals[LATEST].total, locale),
+      totalBefore: formatRupiah(totals[BEFORE].total, locale),
+      regular: formatRupiah(totals[LATEST].villages, locale),
+      koperasi: formatRupiah(totals[LATEST].koperasi, locale),
+    })}
+  </p>
+  <p class="actions">
+    <a class="btn" href={localizeHref('/dana-desa/', locale)}><Fragment set:html={icon('house', { size: 15 })} />{m.fund_all()}</a>
+    <a class="btn" href={localizeHref(`/daerah/${slug}/`, locale)}><Fragment set:html={icon('building-2', { size: 15 })} />{m.fund_apbd({ name })}</a>
+  </p>
+  <p class="muted small note">{m.fund_amounts({ year: LATEST, before: BEFORE })}{isMissing && ` ${m.fund_missing()}`}</p>
+  {isCapped && <p class="muted small note">{m.fund_cap({ year: LATEST, count: formatNumber(cap.count, locale), amount: `Rp${formatNumber(cap.amount, locale)}` })}</p>}
+  <p class="filter" hidden>
+    <input id="village-search" type="search" placeholder={m.fund_search()} aria-label={m.fund_search()} autocomplete="off" />
+  </p>
+  <p id="village-none" role="status" hidden>{m.fund_no_match()}</p>
+  <div class="table-scroll">
+    <table class="tbl villages">
+      <thead>
+        <tr>
+          <th scope="col">{m.fund_village()}</th>
+          <th scope="col" class="num">{BEFORE}</th>
+          <th scope="col" class="num">{LATEST}</th>
+          <th scope="col" class="num">{m.fund_change()}</th>
+        </tr>
+      </thead>
+      {districts.map((district) => (
+        <tbody>
+          <tr class="district">
+            <th scope="colgroup" colspan="4">{m.fund_district({ name: district.name })}</th>
+          </tr>
+          {district.villages.map((village) => (
+            <tr data-village>
+              <th scope="row">{village.name}</th>
+              <td class="num">{amount(village.amounts[BEFORE])}</td>
+              <td class="num">{amount(village.amounts[LATEST])}</td>
+              <td class="num">{formatChange(changeOf(village), locale)}</td>
+            </tr>
+          ))}
+        </tbody>
+      ))}
+    </table>
+  </div>
+  <p class="muted small note">
+    {m.fund_before_note({ before: BEFORE, published: BEFORE - 1 })}
+    <Fragment set:html={anchor(localizeHref('/sources/#dana-desa', locale), m.fund_method())} />
+  </p>
+</Base>
+
+<script>
+  const filter = document.querySelector('.filter');
+  const input = document.querySelector('#village-search');
+  const none = document.querySelector('#village-none');
+  const table = document.querySelector('.villages');
+  const districts = [...table.tBodies].map((body) => ({ body, rows: [...body.querySelectorAll('[data-village]')] }));
+
+  function show() {
+    const words = input.value.trim().toLowerCase();
+    let isFound = false;
+
+    for (const { body, rows } of districts) {
+      for (const row of rows) {
+        row.hidden = !row.cells[0].textContent.toLowerCase().includes(words);
+      }
+
+      body.hidden = rows.every((row) => row.hidden);
+      isFound ||= !body.hidden;
+    }
+
+    none.hidden = isFound;
+    table.parentElement.hidden = !isFound;
+  }
+
+  input.addEventListener('input', show);
+  filter.hidden = false;
+  // A browser can bring the old words back after a visit to another page.
+  show();
+</script>
+
+<style>
+  .lede {
+    margin: var(--s-3) 0;
+  }
+
+  .notice,
+  .note {
+    max-width: 90ch;
+  }
+
+  .note {
+    margin: var(--s-3) 0;
+  }
+
+  .filter {
+    margin: var(--s-3) 0;
+  }
+
+  .filter input {
+    width: 100%;
+    max-width: 360px;
+  }
+
+  .villages tbody th {
+    color: var(--ink);
+    white-space: normal;
+  }
+
+  .villages .district th {
+    background: var(--panel);
+    font-weight: var(--fw-strong);
+  }
+
+  /* All columns fit on a phone. */
+  @media (max-width: 719px) {
+    .villages th,
+    .villages td {
+      padding-right: var(--s-2);
+      padding-left: var(--s-2);
+    }
+
+    .villages thead th {
+      letter-spacing: 0;
+      text-transform: none;
+    }
+  }
+</style>

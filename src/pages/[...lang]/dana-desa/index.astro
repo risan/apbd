@@ -1,0 +1,181 @@
+---
+import Base from '../../../layouts/Base.astro';
+import { isProvince, regions } from '../../../lib/data.js';
+import { formatNumber, formatRupiah } from '../../../lib/format.js';
+import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
+import { BEFORE, fundAreas, LATEST, totals } from '../../../lib/village-fund.js';
+import * as m from '../../../paraglide/messages.js';
+
+export const getStaticPaths = () => localePaths();
+
+const locale = Astro.currentLocale ?? 'id';
+const rupiah = (value) => (value === undefined ? '–' : formatRupiah(value, locale));
+const provinces = regions.filter((region) => isProvince(region) && fundAreas.has(region.code));
+const PARTS = [
+  ['villages', m.fund_part_villages()],
+  ['koperasi', m.fund_part_koperasi()],
+  ['incentive', m.fund_part_incentive()],
+  ['total', m.fund_part_total()],
+];
+const title = m.fund_title({ year: LATEST });
+const lede = m.fund_lede({ year: LATEST, before: BEFORE });
+---
+
+<Base title={title} description={lede} section="village-fund">
+  <h1 class="page-title">{title}</h1>
+  <p class="lede">{lede}</p>
+  <p class="notice">
+    {m.fund_split_note({
+      year: LATEST,
+      before: BEFORE,
+      total: rupiah(totals[LATEST].total),
+      totalBefore: rupiah(totals[BEFORE].total),
+      regular: rupiah(totals[LATEST].villages),
+      koperasi: rupiah(totals[LATEST].koperasi),
+    })}
+  </p>
+
+  <h2>{m.fund_split_title()}</h2>
+  <div class="table-scroll">
+    <table class="tbl fund-table split">
+      <thead>
+        <tr>
+          <th scope="col">{m.fund_part()}</th>
+          <th scope="col" class="num">{BEFORE}</th>
+          <th scope="col" class="num">{LATEST}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {PARTS.map(([part, label]) => (
+          <tr>
+            <th scope="row">{label}</th>
+            <td class="num">{rupiah(totals[BEFORE][part])}</td>
+            <td class="num">{rupiah(totals[LATEST][part])}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small note">{m.fund_part_note()} {m.fund_before_note({ before: BEFORE, published: BEFORE - 1 })}</p>
+
+  <h2>{m.fund_provinces_title()}</h2>
+  <div class="table-scroll">
+    <table class="tbl fund-table provinces-table">
+      <thead>
+        <tr>
+          <th scope="col">{m.fund_province()}</th>
+          <th scope="col" class="num">{m.fund_villages()}</th>
+          <th scope="col" class="num">{BEFORE}</th>
+          <th scope="col" class="num">{LATEST}</th>
+          <th scope="col" class="num">{m.fund_average({ year: LATEST })}</th>
+        </tr>
+      </thead>
+      <tbody>
+        {provinces.map(({ code, name, slug }) => {
+          const { count, before, latest, average } = fundAreas.get(code);
+
+          return (
+            <tr>
+              <th scope="row"><a href={`#${slug}`}>{name}</a></th>
+              <td class="num">{formatNumber(count, locale)}</td>
+              <td class="num">{rupiah(before)}</td>
+              <td class="num">{rupiah(latest)}</td>
+              <td class="num">{rupiah(average)}</td>
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small note" set:html={anchor(localizeHref('/sources/#dana-desa', locale), m.fund_method())} />
+
+  <h2>{m.fund_regencies_title()}</h2>
+  <div class="provinces">
+    {provinces.map((province) => (
+      <section id={province.slug}>
+        <h3>{province.name}</h3>
+        <ul>
+          {regions.filter((region) => !isProvince(region) && region.provinceCode === province.code && fundAreas.has(region.code)).map(({ name, slug }) => (
+            <li><a href={localizeHref(`/dana-desa/${slug}/`, locale)}>{name}</a></li>
+          ))}
+        </ul>
+      </section>
+    ))}
+  </div>
+</Base>
+
+<style>
+  .lede {
+    margin: var(--s-3) 0;
+  }
+
+  .notice,
+  .note {
+    max-width: 90ch;
+  }
+
+  .note {
+    margin: var(--s-3) 0;
+  }
+
+  .fund-table tbody th {
+    color: var(--ink);
+    white-space: normal;
+  }
+
+  .provinces {
+    columns: 260px;
+    column-gap: var(--s-6);
+  }
+
+  section {
+    margin-bottom: var(--s-5);
+    scroll-margin-top: calc(var(--header-h) + var(--s-3));
+    break-inside: avoid-column;
+  }
+
+  h3 {
+    margin: 0 0 var(--s-2);
+    font-size: var(--fs-md);
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    font-size: var(--fs-sm);
+  }
+
+  li a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 24px;
+  }
+
+  /* All columns fit on a phone. */
+  @media (max-width: 719px) {
+    .fund-table th,
+    .fund-table td {
+      padding-right: var(--s-2);
+      padding-left: var(--s-2);
+    }
+
+    .fund-table thead th {
+      letter-spacing: 0;
+      text-transform: none;
+      white-space: normal;
+    }
+
+    .provinces-table {
+      font-size: var(--fs-xs);
+    }
+
+    /* An amount can break before its unit. */
+    .provinces-table td {
+      white-space: normal;
+    }
+  }
+</style>

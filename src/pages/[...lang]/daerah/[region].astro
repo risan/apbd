@@ -8,6 +8,7 @@ import { formatNumber, formatRupiah, formatShare } from '../../../lib/format.js'
 import { anchor, localePaths, localizeHref } from '../../../lib/i18n.js';
 import { incomeTexts, spendingTexts } from '../../../lib/labels.js';
 import { icon } from '../../../lib/icons.js';
+import { fundAreas, LATEST } from '../../../lib/village-fund.js';
 import * as m from '../../../paraglide/messages.js';
 
 export const getStaticPaths = () => localePaths(regions.map(({ slug }) => ({ params: { region: slug } })));
@@ -26,6 +27,8 @@ const mapQuery = new URLSearchParams({
 });
 const versusQuery = new URLSearchParams({ ...(isProvince(region) && { tingkat: 'provinsi' }), daerah: code });
 const isLate = summary && problemOf(code, LAST_FULL_YEAR);
+// A province has no page of its villages, only the list of its cities and regencies.
+const fundHref = fundAreas.has(code) && localizeHref(isProvince(region) ? `/dana-desa/#${region.slug}` : `/dana-desa/${region.slug}/`, locale);
 // A share of a plan that looks wrong says nothing.
 const isPlanGood = !problemOf(code, year, 'plan');
 const peers = peersOf(region);
@@ -90,6 +93,7 @@ const intro = isProvince(region)
     <a class="btn" href={localizeHref(`/?${mapQuery}`, locale)}><Fragment set:html={icon('map-pin', { size: 15 })} />{m.view_map()}</a>
     <a class="btn" href={`/api/regions/${code}.json`} data-pagepulse-click="Download data"><Fragment set:html={icon('download', { size: 15 })} />JSON</a>
     <a class="btn" href={localizeHref(`/daerah/bandingkan/?${versusQuery}`, locale)}><Fragment set:html={icon('scale', { size: 15 })} />{m.versus_region()}</a>
+    {fundHref && <a class="btn" href={fundHref}><Fragment set:html={icon('house', { size: 15 })} />{m.fund_button({ year: LATEST })}</a>}
   </p>
   {summary && (
     <Fragment>

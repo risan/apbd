@@ -1,6 +1,6 @@
 # APBD
 
-Where the money of every region in Indonesia comes from, and what it pays for: [apbd.risanb.com](https://apbd.risanb.com). It has the budgets (APBD) of 38 provinces and 508 cities and regencies since 2011: the plan, and what they really received and spent.
+Where the money of every region in Indonesia comes from, and what it pays for: [apbd.risanb.com](https://apbd.risanb.com). It has the budgets (APBD) of 38 provinces and 508 cities and regencies since 2011: the plan, and what they really received and spent. It also has the [Dana Desa](https://apbd.risanb.com/dana-desa/) (village fund) of each village in 2025 and 2026.
 
 The numbers come from the [Portal Data SIKD](https://djpk.kemenkeu.go.id/portal/data/apbd) of DJPK, Ministry of Finance. This is an independent project, not one of the government.
 
@@ -11,6 +11,7 @@ The numbers come from the [Portal Data SIKD](https://djpk.kemenkeu.go.id/portal/
 | Everything | [`/download/apbd.zip`](https://apbd.risanb.com/download/apbd.zip) |
 | All budgets of one year | `/csv/<year>.csv`, such as [`/csv/2025.csv`](https://apbd.risanb.com/csv/2025.csv) |
 | The regions | [`/csv/regions.csv`](https://apbd.risanb.com/csv/regions.csv) |
+| Dana Desa of each village | [`/csv/village-fund.csv`](https://apbd.risanb.com/csv/village-fund.csv) |
 | The official name of each line | [`/csv/accounts.csv`](https://apbd.risanb.com/csv/accounts.csv) |
 | The main numbers of all regions in one year | `/api/years/<year>.json`, such as [`/api/years/2025.json`](https://apbd.risanb.com/api/years/2025.json) |
 | All years of one region | `/api/regions/<code>.json`, such as [`/api/regions/32.73.json`](https://apbd.risanb.com/api/regions/32.73.json) |
@@ -25,6 +26,26 @@ The columns of the CSV of a year:
 | `account` | The line of the budget, such as `staff`. `accounts.csv` has its official name, and the line that includes it |
 | `plan` | The plan in rupiah |
 | `actual` | What the region received or spent, in rupiah |
+
+## Dana Desa
+
+`data/village-fund/` has the Dana Desa of each village, in rupiah:
+
+- `2026.csv`: the regular Dana Desa of each village, from part I of the annex of [PMK 7/2026](https://jdih.kemenkeu.go.id/api/download/78d0134f-e7c2-4071-926e-9c48a0c05bfb/2026pmkeuangan007.pdf). A village of Wilayah ID without an amount there has an empty cell. Urban wards (kelurahan) get no Dana Desa and are not in the files.
+- `2025.csv`: from the [lists of DJPK](https://djpk.kemenkeu.go.id/?p=57440) of October 2024, one PDF for each province, in thousands of rupiah. `old_code` is the code in the list, when the village has another one today.
+- `totals.csv`: the totals of the country that the lists print. `villages` is the part with an amount for each village.
+- `districts.csv`: the code and the name of each kecamatan in the files, copied from `data/districts.csv` of Wilayah ID.
+
+The CSV file of the site, `village-fund.csv`, has both years side by side. The names are written as in the lists.
+
+`scrapers/village-fund.js` saves nothing when a line of a PDF is not known, when a code is double or unknown, or when the villages do not add up to the printed total of a regency, of a province (only the list of 2026 has these) or of the country. No printed total was wrong.
+
+Before you use it:
+
+- **Both years are what was set for a village**, not what it received or spent.
+- **The fall in 2026 is not a fall of the whole fund.** The total was Rp71 trillion in 2025 and is Rp60.57 trillion in 2026. Of 2026, Rp25 trillion has an amount for each village, Rp34.57 trillion is for Koperasi Desa Merah Putih, and Rp1 trillion is decided during the year.
+- **2025 is the allocation at the start of the year.** PMK 81/2025 changed the payment later. We did not compare the lists of DJPK with the annex of PMK 108/2024.
+- **Many villages get exactly Rp373,456,000 in 2026.** PMK 7/2026 moves what is above the third quartile to less developed villages.
 
 ## Before You Use It
 
@@ -79,6 +100,14 @@ node scrapers/build.js 2025 2026
 The second command saves the files of the portal in `raw/`, about 550 for a year. A run that stopped goes on where it was, because it asks only for the files that are not there. It asks for two at a time, because the portal is small and slow: all years take two hours or more.
 
 `data/regions.csv` and `data/borders/` come from [Wilayah ID](https://github.com/risan/wilayah-id).
+
+The Dana Desa does not update by itself, because the ministry sets it once a year. It needs a copy of Wilayah ID for the codes and the kecamatan:
+
+```sh
+node scrapers/village-fund.js ../wilayah-id
+```
+
+It saves the PDFs, about 60 MB, in `raw/village-fund/`. A new year needs its source and the kinds of its lines in the two scripts.
 
 ## Deployment
 
