@@ -70,6 +70,11 @@ function leave({ pointerType }) {
   }
 }
 
+function choose(event) {
+  hovered.value = nearest(event);
+  chosen.value = hovered.value.code;
+}
+
 const codes = () => points[level.value].map(({ code }) => code);
 
 useUrlState({
@@ -83,10 +88,18 @@ watch(level, () => {
     chosen.value = '';
   }
 });
+// The box of a tap stays, but not beside another choice.
+watch(chosen, () => {
+  if (hovered.value?.code !== chosen.value) {
+    hovered.value = null;
+  }
+});
 </script>
 
 <template>
   <div class="hdi-chart">
+    <p class="lede answer">{{ labels.answers[level] }}</p>
+    <p class="muted small">{{ labels.about }}</p>
     <div class="controls">
       <SegFilter v-model="level" :options="labels.levels" :label="labels.levelLabel" />
       <ComboBox
@@ -120,7 +133,7 @@ watch(level, () => {
         @pointerdown="hovered = nearest($event)"
         @pointerleave="leave"
         @pointercancel="hovered = null"
-        @click="chosen = nearest($event).code"
+        @click="choose"
       >
         <svg role="img" :aria-label="labels.chart">
           <line v-for="mark in scale.up" :key="mark.text" x1="0" x2="100%" :y1="`${mark.at}%`" :y2="`${mark.at}%`" />
@@ -136,6 +149,7 @@ watch(level, () => {
             <circle
               v-for="dot in dots"
               :key="dot.code"
+              :data-code="dot.code"
               :class="dot.type"
               :cx="`${dot.x.toFixed(2)}%`"
               :cy="`${dot.y.toFixed(2)}%`"
@@ -152,7 +166,7 @@ watch(level, () => {
         </svg>
         <div
           v-if="hovered"
-          :class="['tip', { 'is-left': hovered.x > 50, 'is-above': hovered.y > 50 }]"
+          :class="['tip', { 'is-left': hovered.x > 47, 'is-above': hovered.y > 50 }]"
           :style="{ left: `${hovered.x}%`, top: `${hovered.y}%` }"
         >
           <strong>{{ hovered.name }}</strong>
@@ -166,7 +180,6 @@ watch(level, () => {
       </div>
     </div>
     <p class="muted small">{{ labels.axis }}</p>
-    <p v-if="labels.missing[level]" class="muted small">{{ labels.missing[level] }}</p>
   </div>
 </template>
 
@@ -175,13 +188,18 @@ watch(level, () => {
   --kabupaten: light-dark(#4a58c4, #7f8ae0);
   --kota: light-dark(#b8622a, #c9803f);
   --provinsi: var(--accent);
-  margin-top: var(--s-5);
+}
+.answer {
+  margin: var(--s-3) 0;
+  color: var(--ink);
+  font-size: var(--fs-md);
 }
 .controls {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
   gap: var(--s-4);
+  margin-top: var(--s-5);
 }
 .controls .picker {
   flex: 1 1 240px;
@@ -290,7 +308,8 @@ circle.picked {
   z-index: 2;
   display: grid;
   width: max-content;
-  max-width: 168px;
+  /* On a small phone, the box then fits at both sides of a dot in the middle. */
+  max-width: 160px;
   padding: var(--s-3) var(--s-4);
   border: 1px solid var(--rule-strong);
   border-radius: var(--r-2);

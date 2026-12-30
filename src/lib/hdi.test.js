@@ -12,6 +12,10 @@ test('the file has a row for each year, and an empty cell is no number', () => {
   assert.deepEqual([...read.keys()], [2024, 2025]);
   assert.deepEqual([...read.get(2024)], [['11', 75.5]]);
   assert.equal(read.get(2025).get('11.10'), 70.25);
+
+  for (const wrong of ['x', '-1', '750', '75,5', '75.555']) {
+    assert.throws(() => hdiFrom(`date,11\n2025,"${wrong}"\n`), /Not an index/);
+  }
 });
 
 test('data/hdi.csv has the index of every region', () => {
@@ -26,10 +30,12 @@ test('data/hdi.csv has the index of every region', () => {
 });
 
 test('the year of the page is the newest one with final budgets and the index', () => {
-  const read = new Map([2023, 2024, 2025].map((year) => [year, new Map()]));
+  const read = hdiFrom('date,11,12\n2023,70,71\n2024,70,71\n2025,70,71\n2026,70,\n');
+  const codes = ['11', '12'];
 
-  assert.equal(hdiYearOf(read, 2026), 2025);
-  assert.equal(hdiYearOf(read, 2024), 2024);
+  // 2026 does not have every region yet.
+  assert.equal(hdiYearOf(read, 2026, codes), 2025);
+  assert.equal(hdiYearOf(read, 2024, codes), 2024);
 });
 
 test('a region without a report or without the index has no dot', () => {
@@ -66,6 +72,13 @@ test('the groups go from low to high spending, with a median for each kind', () 
     { from: 10, to: 30, count: 3, median: 74, regencies: 72, cities: 80 },
     { from: 40, to: 50, count: 2, median: 67, regencies: 67, cities: null },
   ]);
+});
+
+test('the median of the index is exact in its two decimals', () => {
+  const list = [82.41, 82.8].map((index) => ({ perPerson: 1, type: 'kota', index }));
+  const [{ cities, median }] = groupsOf(list, 1);
+
+  assert.deepEqual([formatIndex(cities, 'id'), formatIndex(median, 'id')], ['82,61', '82,61']);
 });
 
 test('the index has two decimals, as BPS writes it', () => {

@@ -55,7 +55,11 @@ export const fieldOf = (year) => (year <= LAST_FULL_YEAR ? 'actual' : 'plan');
 
 export const hdi = hdiFrom(readFileSync(path.join(DATA_DIR, 'hdi.csv'), 'utf8'));
 // The year of the page that compares the spending with the index.
-export const HDI_YEAR = hdiYearOf(hdi, LAST_FULL_YEAR);
+export const HDI_YEAR = hdiYearOf(
+  hdi,
+  LAST_FULL_YEAR,
+  regions.map(({ code }) => code),
+);
 
 export const budgetOf = (code, year) => budgets.get(year).get(code) ?? null;
 

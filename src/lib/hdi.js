@@ -7,12 +7,25 @@ export const hdiFrom = (text) =>
   new Map(
     parseCsv(text).map(({ date, ...values }) => [
       Number(date),
-      new Map(Object.entries(values).flatMap(([code, value]) => (value ? [[code, Number(value)]] : []))),
+      new Map(Object.entries(values).flatMap(([code, value]) => (value ? [[code, indexFrom(value)]] : []))),
     ]),
   );
 
-// The newest year with final budgets that also has the index.
-export const hdiYearOf = (hdi, lastFullYear) => Math.max(...[...hdi.keys()].filter((year) => year <= lastFullYear));
+function indexFrom(text) {
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(text)) {
+    throw new Error(`Not an index in data/hdi.csv: "${text}"`);
+  }
+
+  return Number(text);
+}
+
+// The newest year with final budgets that also has the index of every region. BPS can start a year with a part of them.
+export const hdiYearOf = (hdi, lastFullYear, codes) =>
+  Math.max(
+    ...[...hdi]
+      .filter(([year, indexes]) => year <= lastFullYear && codes.every((code) => indexes.has(code)))
+      .map(([year]) => year),
+  );
 
 // A dot for each region that has both numbers. `spendingOf` gives null for a report that is missing or looks wrong.
 export const pointsOf = (regions, spendingOf, indexes) =>
@@ -63,20 +76,27 @@ export function linkOf(points, one = 'perPerson', other = 'index') {
   return value <= -BORDER ? 'lower' : 'none';
 }
 
-// The points in `count` groups of the same size, from low to high spending per person.
+// In hundredths, because the middle of 82.41 and 82.8 is a bit less than 82.605 for a computer.
+const medianIndex = (points) => {
+  const median = medianOf(points.map(({ index }) => Math.round(index * 100)));
+
+  return median === null ? null : median / 100;
+};
+
+// The points in `count` groups of about the same size, from low to high spending per person.
 export function groupsOf(points, count) {
   const sorted = [...points].sort((a, b) => a.perPerson - b.perPerson);
   const startOf = (group) => Math.round((group * sorted.length) / count);
 
   return Array.from({ length: count }, (_, group) => {
     const members = sorted.slice(startOf(group), startOf(group + 1));
-    const medianOfType = (type) => medianOf(members.filter((point) => point.type === type).map(({ index }) => index));
+    const medianOfType = (type) => medianIndex(members.filter((point) => point.type === type));
 
     return {
       from: members[0].perPerson,
       to: members.at(-1).perPerson,
       count: members.length,
-      median: medianOf(members.map(({ index }) => index)),
+      median: medianIndex(members),
       regencies: medianOfType('kabupaten'),
       cities: medianOfType('kota'),
     };

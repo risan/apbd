@@ -1,5 +1,5 @@
 import { isProvince, hdi, HDI_YEAR, regions, summaryOf } from '../src/lib/data.js';
-import { formatIndex } from '../src/lib/format.js';
+import { formatIndex, formatRupiah } from '../src/lib/format.js';
 import { choose, expect, PHONE, test } from './fixtures.js';
 
 const PAGE = '/belanja-ipm/';
@@ -48,30 +48,62 @@ test('a shared link opens the same view', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Provinces' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the closest dot shows its box, and a click chooses it', async ({ page }) => {
-  await open(page, `${PAGE}?daerah=${BANDUNG}`);
+// Where the dot of a region is on the screen.
+const placeOf = (page, code) =>
+  page.locator(`.plot circle[data-code="${code}"]`).evaluate((dot) => {
+    dot.scrollIntoView({ block: 'center' });
 
-  const plot = page.locator('.plot');
-  const dot = await page.locator('.plot circle.picked').boundingBox();
-  // A few pixels beside the dot, not on it.
-  const point = { x: dot.x + dot.width / 2, y: dot.y + dot.height / 2 };
+    const { x, y, width, height } = dot.getBoundingClientRect();
 
+    return { x: x + width / 2, y: y + height / 2 };
+  });
+// Mahakam Ulu has the highest spending per person, so no other dot is close.
+const ALONE = '64.11';
+
+test('the closest dot shows its box with both numbers, and a click chooses it', async ({ page }) => {
   await open(page, PAGE);
-  await plot.scrollIntoViewIfNeeded();
-  await page.mouse.move(point.x + 1, point.y + 1);
-  await expect(page.locator('.tip')).toContainText('Belanja per penduduk');
-  await expect(page.locator('.tip')).toContainText('IPM');
-  await page.mouse.click(point.x + 1, point.y + 1);
-  await expect(page.locator('.plot circle.picked')).toHaveCount(1);
-  await expect(page).toHaveURL(/daerah=/);
+
+  const { x, y } = await placeOf(page, ALONE);
+  const region = regions.find(({ code }) => code === ALONE);
+  const amount = formatRupiah(summaryOf(ALONE, HDI_YEAR).spending / region.population, 'id');
+
+  // Beside the dot, not on it.
+  await page.mouse.move(x - 12, y + 12);
+  await expect(page.locator('.tip strong')).toHaveText(region.name);
+  await expect(page.locator('.tip')).toContainText(`Belanja per penduduk: ${amount}`);
+  await expect(page.locator('.tip')).toContainText(`IPM: ${indexOf(ALONE)}`);
+  await page.mouse.click(x - 12, y + 12);
+  await expect(page).toHaveURL(`${PAGE}?daerah=${ALONE}`);
+  await expect(page.locator('.chosen')).toContainText(`${region.name}: Belanja per penduduk ${amount}`);
   await page.mouse.move(0, 0);
   await expect(page.locator('.tip')).toHaveCount(0);
+});
 
-  // The far corner has no dot, and the closest one still answers.
-  const box = await plot.boundingBox();
+test('the answer above the chart is that of its level, and a wrong link shows the cities', async ({ page }) => {
+  await open(page, `${PAGE}?tingkat=provinsi&daerah=${BANDUNG}`);
+  await expect(page.locator('.answer')).toContainText(`Pada ${HDI_YEAR}, provinsi yang`);
+  await expect(page.locator('.plot circle.picked')).toHaveCount(0);
 
-  await page.mouse.move(box.x + box.width - 2, box.y + 2);
-  await expect(page.locator('.tip strong')).toBeVisible();
+  await open(page, `${PAGE}?tingkat=x&daerah=99`);
+  await expect(page.locator('.answer')).toContainText(`Pada ${HDI_YEAR}, kabupaten dan kota yang`);
+  await expect(page.locator('.plot circle')).toHaveCount(inChart('kota').length);
+});
+
+test.describe('by touch', () => {
+  test.use({ hasTouch: true, viewport: NARROW });
+
+  test('the box of a tap goes away with another choice', async ({ page }) => {
+    await open(page, PAGE);
+
+    const { x, y } = await placeOf(page, ALONE);
+
+    await page.touchscreen.tap(x, y);
+    await expect(page.locator('.tip')).toBeVisible();
+    await expect(page).toHaveURL(`${PAGE}?daerah=${ALONE}`);
+    await page.locator('#region').fill('Kota Bandung');
+    await choose(page.locator('#region'), 'Kota Bandung');
+    await expect(page.locator('.tip')).toHaveCount(0);
+  });
 });
 
 test('the region page has the IPM and a way to the chart', async ({ page }) => {
@@ -112,11 +144,24 @@ for (const path of [PAGE, `/en${PAGE}`]) {
 
     await fits();
 
-    const box = await page.locator('.plot').boundingBox();
+    // The box of each dot in the middle, where its side changes, stays on the screen.
+    const middle = await page
+      .locator('.plot circle[data-code]')
+      .evaluateAll((dots) =>
+        dots.filter((dot) => Math.abs(parseFloat(dot.getAttribute('cx')) - 47) < 3).map((dot) => dot.dataset.code),
+      );
 
-    // The box of a dot stays on the screen at both sides.
-    for (const share of [0.02, 0.49, 0.51, 0.98]) {
-      await page.locator('.plot').hover({ position: { x: box.width * share, y: box.height / 2 } });
+    expect(middle.length).toBeGreaterThan(5);
+
+    for (const code of [...middle.slice(0, 12), ALONE]) {
+      const { x, y } = await placeOf(page, code);
+
+      await page.mouse.move(x, y);
+
+      const tip = await page.locator('.tip').boundingBox();
+
+      expect(tip.x).toBeGreaterThanOrEqual(0);
+      expect(tip.x + tip.width).toBeLessThanOrEqual(NARROW.width);
       expect(await width()).toBe(NARROW.width);
     }
 
@@ -132,6 +177,7 @@ test.describe('without JavaScript', () => {
     await page.setViewportSize(PHONE);
     await page.goto(PAGE);
     await expect(page.locator('.answer')).not.toBeEmpty();
+    await expect(page.locator('.controls')).toBeHidden();
     await expect(page.locator('.plot circle')).toHaveCount(inChart('kota').length);
     await expect(page.getByRole('table')).toHaveCount(2);
     await page.locator('summary').first().click();

@@ -33,7 +33,7 @@ const levels = [
       type,
       population,
       href: localizeHref(`/daerah/${slug}/`, locale),
-      perPerson: Math.round(perPerson),
+      perPerson,
       index,
     }),
   );
@@ -71,7 +71,8 @@ const labels = {
   axis: m.hdi_axis(),
   chart: m.hdi_chart_label({ year }),
   open: m.open_page(),
-  missing: Object.fromEntries(levels.map(({ id, missing }) => [id, missing])),
+  answers: Object.fromEntries(levels.map(({ id, answer }) => [id, answer])),
+  about: m.hdi_about(),
 };
 const sources = m.hdi_sources({
   bps: anchor('https://www.bps.go.id/id/statistics-table/2/MjIwNSMy/tabel.html', m.hdi_bps_link()),
@@ -83,9 +84,9 @@ const sources = m.hdi_sources({
 <Base title={m.hdi_title({ year })} description={cities.answer} section="regions">
   <div class="hdi-page">
     <h1 class="page-title">{m.hdi_question()}</h1>
-    <p class="lede answer">{cities.answer}</p>
-    <p class="muted small">{m.hdi_about()}</p>
     {isPreliminaryYear(year) && <p class="notice">{m.preliminary_note({ year })}</p>}
+    {/* The buttons do nothing without JavaScript. The provinces are in their table then. */}
+    <noscript><style is:inline>.hdi-chart .controls { display: none; }</style></noscript>
     <HdiChart client:load points={Object.fromEntries(levels.map(({ id, points }) => [id, points.map(({ population, ...point }) => point)]))} labels={labels} />
 
     {levels.map((level) => (
@@ -126,7 +127,7 @@ const sources = m.hdi_sources({
             </tbody>
           </table>
         </div>
-        <p class="muted small note">{m.hdi_groups_note()}</p>
+        <p class="muted small note">{m.hdi_groups_note()} {level.missing}</p>
         {level === cities && notes.length > 0 && <p class="note">{notes.join(' ')}</p>}
         <details>
           <summary>{level.listTitle}</summary>
@@ -163,15 +164,6 @@ const sources = m.hdi_sources({
 <style>
   .hdi-page {
     max-width: 860px;
-  }
-
-  .lede {
-    margin: var(--s-3) 0;
-  }
-
-  .answer {
-    color: var(--ink);
-    font-size: var(--fs-md);
   }
 
   .note {
