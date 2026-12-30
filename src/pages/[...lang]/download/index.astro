@@ -5,13 +5,19 @@ import { allZip, csvOf, FILES } from '../../../lib/downloads.js';
 import { formatBytes, formatNumber } from '../../../lib/format.js';
 import { localePaths } from '../../../lib/i18n.js';
 import { icon } from '../../../lib/icons.js';
+import { BEFORE, LATEST, latestTexts } from '../../../lib/village-fund.js';
 import * as m from '../../../paraglide/messages.js';
 
 export const getStaticPaths = () => localePaths();
 
 const locale = Astro.currentLocale ?? 'id';
 const downloadIcon = icon('download', { size: 16 });
-const TEXTS = { regions: m.csv_regions(), accounts: m.csv_accounts(), doubtful: m.csv_doubtful() };
+const TEXTS = {
+  regions: m.csv_regions(),
+  accounts: m.csv_accounts(),
+  doubtful: m.csv_doubtful(),
+  'village-fund': m.csv_village_fund({ before: BEFORE, year: LATEST }),
+};
 const csvFiles = FILES.toReversed().map((name) => {
   const csv = csvOf(name);
 
@@ -19,6 +25,8 @@ const csvFiles = FILES.toReversed().map((name) => {
     name: `${name}.csv`,
     href: `/csv/${name}.csv`,
     contents: TEXTS[name] ?? m.csv_year({ year: name }),
+    // The two columns of this file are not the same thing.
+    note: name === 'village-fund' && latestTexts.download({ before: BEFORE }),
     rows: csv.trim().split('\n').length - 1,
     bytes: csv.length,
   };
@@ -59,7 +67,10 @@ const JSON_FILES = [
             <span class="archive-filename mono">{file.name}</span>
             <span class="download-mark" aria-hidden="true"><Fragment set:html={downloadIcon} /></span>
           </a>
-          <div class="archive-description">{file.contents}</div>
+          <div class="archive-description">
+            {file.contents}
+            {file.note && <p class="muted small" set:html={file.note} />}
+          </div>
           <dl class="archive-facts">
             <div>
               <dt>{m.download_rows()}</dt>

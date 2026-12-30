@@ -4,10 +4,11 @@ import { strToU8, zipSync } from 'fflate';
 import { accountsOf } from './accounts.js';
 import { toCsv } from './csv.js';
 import { budgetOf, DATA_DIR, doubtful, regions, years } from './data.js';
+import { fundCsv } from './village-fund.js';
 
 const dataFile = (file) => readFileSync(path.join(DATA_DIR, file), 'utf8');
 
-export const FILES = ['regions', 'accounts', 'doubtful', ...years.map(String)];
+export const FILES = ['regions', 'accounts', 'doubtful', ...years.map(String), 'village-fund'];
 
 // The name of each line at the ministry, and the line that includes it, in each year.
 const accountsCsv = () =>
@@ -42,6 +43,10 @@ export function csvOf(name) {
 
   if (name === 'doubtful') {
     return doubtfulCsv();
+  }
+
+  if (name === 'village-fund') {
+    return fundCsv();
   }
 
   return dataFile(name === 'regions' ? 'regions.csv' : `budgets/${name}.csv`);
