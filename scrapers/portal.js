@@ -1,4 +1,6 @@
 // Asks the portal of the Ministry of Finance (DJPK) for its files.
+import './browser.js';
+
 const PORTAL = 'https://djpk.kemenkeu.go.id/portal/';
 // The code of all provinces, or of all regions.
 export const ALL = '--';

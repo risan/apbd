@@ -1,4 +1,5 @@
 // Gets the files of the Dana Desa. An answer that is not what we asked for stops the run, and is not kept.
+import './browser.js';
 import { existsSync } from 'node:fs';
 import { rename, writeFile } from 'node:fs/promises';
 
